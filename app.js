@@ -66,7 +66,7 @@ function sincronizar() {
 }
 function contarNovidades(antes) {
   if (!antes) return;
-  if (antes.dono !== S.eu && S.dono === S.eu) avisar('Agora você administra o time. Veja em Seu perfil.');
+  if (antes.dono !== S.eu && S.dono === S.eu) avisar('Agora você administra o time. Veja em Configurações.');
   const velhos = new Map(antes.pedidos.map((p) => [p.id, p]));
   for (const p of S.pedidos) {
     const v = velhos.get(p.id);
@@ -125,6 +125,11 @@ const acoes = {
   criar: D.menuCriar,
   buscar: D.janelaBusca,
   perfil: D.janelaPerfil,
+  tema: (el) => {
+    window.tema.mudar(el.dataset.v);
+    // Só marca o botão, sem redesenhar: o que já foi digitado na janela continua lá.
+    el.parentNode.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b === el));
+  },
   trocarSenha: D.janelaSenha,
   acessos: D.janelaAcessos,
   linkSenha: async (el) => { const p = achar('pessoas', num(el)); const r = await chamar('senha.link', { id: p.id }); D.janelaLink(p, `${location.origin}${location.pathname}#/senha/${r.token}`); },

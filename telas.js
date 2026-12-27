@@ -46,11 +46,11 @@ export function moldura(rota, tela) {
     <a class="marca" href="#/hoje"><svg viewBox="0 0 32 28" aria-hidden="true"><path d="M12 3 4 25h16z"/><path d="M22 10l-7 15h14z"/></svg>The Woods</a>
     <nav aria-label="Principal">${itens.map(([id, t]) => html`<a href="#/${id}" ${rota === id && html`aria-current="page"`}>${icone(id)}<span>${t}</span>${id === 'pedidos' && n > 0 && html`<b class="conta" aria-label="${n} esperando você">${n}</b>`}</a>`)}</nav>
     <div class="pastas"><h2>Pastas</h2>${S.projetos.filter((p) => !p.arquivado).map((p) => html`<a href="#/projeto/${p.id}" ${rota === `projeto${p.id}` && html`aria-current="page"`}>${arvore(p.especie, progresso(p.id).parte, 'mini')}<span>${p.nome}</span></a>`)}</div>
-    <div class="eu"><button data-a="perfil">${avatar(S.eu)}<span><b>${pessoa(S.eu).nome}</b><small>${pessoa(S.eu).funcao}</small></span></button><button class="so-icone" data-a="sair" aria-label="Sair da conta">${icone('sair')}</button></div>
+    <div class="eu"><button data-a="perfil">${avatar(S.eu)}<span><b>${pessoa(S.eu).nome}</b><small>${pessoa(S.eu).funcao}</small></span></button><button class="so-icone" data-a="perfil" aria-label="Configurações" title="Configurações">${icone('config')}</button></div>
   </aside>
   <main id="conteudo" tabindex="-1">
     <div class="topo"><button class="buscar" data-a="buscar">${icone('busca')}<span>Buscar</span><kbd>/</kbd></button>
-      <button class="botao forte" data-a="criar">${icone('mais')}Criar</button><button class="eu-topo" data-a="perfil" aria-label="Seu perfil">${avatar(S.eu)}</button></div>
+      <button class="botao forte" data-a="criar">${icone('mais')}Criar</button><button class="so-icone eu-topo" data-a="perfil" aria-label="Configurações">${icone('config')}</button></div>
     ${tela}</main>`;
 }
 

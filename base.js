@@ -130,6 +130,7 @@ const TRACOS = {
   fechar: 'M6 6l12 12M18 6 6 18',
   antes: 'M14 6l-6 6 6 6',
   depois: 'M10 6l6 6-6 6',
+  config: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5',
   sair: 'M10 5H5v14h5M14 8l4 4-4 4M18 12H9',
   lista: 'M9 7h10M9 12h10M9 17h10M5 7h.01M5 12h.01M5 17h.01',
   fala: 'M5 6h14v10h-8l-4 3v-3H5z',
