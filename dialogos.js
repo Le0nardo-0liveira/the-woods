@@ -1,7 +1,7 @@
 // Janelas: criar e editar projeto, etapa, cartão, reunião e pedido.
-import { S, html, icone, avatar, nome, pessoa, projeto, etapasDe, hoje, somar, formatar, minutos, relogio, choques, faz } from './base.js?v=dd665bf4da';
-import { ESPECIES, arvore } from './arvores.js?v=dd665bf4da';
-import { ETIQUETAS, disponibilidade } from './telas.js?v=dd665bf4da';
+import { S, html, icone, avatar, nome, pessoa, projeto, etapasDe, hoje, somar, formatar, minutos, relogio, choques, faz } from './base.js?v=4d2feff994';
+import { ESPECIES, arvore } from './arvores.js?v=4d2feff994';
+import { ETIQUETAS, disponibilidade } from './telas.js?v=4d2feff994';
 
 const dlg = document.getElementById('dialogo');
 let refazer = null; // redesenha a janela aberta quando os dados mudam
@@ -22,11 +22,14 @@ dlg.addEventListener('click', (e) => { if (e.target === dlg && comecouFora) fech
 export function atualizar(forcar) {
   if (!dlg.open || !refazer) return;
   const foco = document.activeElement;
-  if (!forcar && dlg.contains(foco) && foco.matches('input, textarea, select')) return;
+  if (!forcar && dlg.contains(foco) && foco.matches('input:not([type=checkbox]), textarea, select')) return;
   const c = refazer();
   if (!c) return fechar();
   const id = foco?.id, rola = dlg.scrollTop;
+  // Passo ou comentário digitado e ainda não enviado continua no lugar.
+  const rascunhos = forcar ? [] : [...dlg.querySelectorAll('#ni, #nf')].map((e) => [e.id, e.value]);
   dlg.innerHTML = c;
+  for (const [k, v] of rascunhos) { const e = document.getElementById(k); if (e) e.value = v; }
   dlg.scrollTop = rola;
   if (id) document.getElementById(id)?.focus();
 }

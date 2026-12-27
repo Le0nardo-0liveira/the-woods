@@ -1,12 +1,12 @@
 // Conversa com o Supabase. Responde às mesmas chamadas que o servidor local, então as telas não mudam.
-import { SUPABASE_URL, SUPABASE_CHAVE } from './config.js?v=dd665bf4da';
+import { SUPABASE_URL, SUPABASE_CHAVE } from './config.js?v=4d2feff994';
 
 export const naNuvem = !!(SUPABASE_URL && SUPABASE_CHAVE);
 let cliente = null;
 function conectar() {
   return (cliente ??= new Promise((ok, ruim) => {
     const s = document.createElement('script');
-    s.src = new URL('./supabase.js?v=dd665bf4da', import.meta.url);
+    s.src = new URL('./supabase.js?v=4d2feff994', import.meta.url);
     s.onload = () => ok(window.supabase.createClient(SUPABASE_URL, SUPABASE_CHAVE, { auth: { storageKey: 'the-woods', detectSessionInUrl: false } }));
     s.onerror = () => { cliente = null; ruim(falha('Sem conexão. Tente de novo.')); };
     document.head.append(s);

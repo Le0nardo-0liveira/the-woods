@@ -185,7 +185,7 @@ kbd { margin-left: auto; font: 600 13px/1 Figtree, sans-serif; padding: 5px 9px;
 .rodape { display: flex; align-items: center; gap: 12px; width: 100%; font-size: 14px; color: var(--suave); } .rodape:not(:has(.avatar, .prazo, .ico)) { display: none; }
 .rodape > span:not(.avatar) { display: inline-flex; align-items: center; gap: 4px; } .rodape .ico { width: 17px; height: 17px; }
 .etiqueta { font-size: 13px; font-weight: 700; padding: 1px 9px; border-radius: 7px; color: var(--t); background: color-mix(in srgb, var(--t) 14%, transparent); }
-.design { --t: light-dark(#7a3f8f, #d9a6ea); } .front { --t: light-dark(#22608f, #93c8ee); } .back { --t: light-dark(#7a5708, #ecc872); } .conteudo { --t: light-dark(#1a7f4b, #8fd3ab); } .etiqueta.erro { --t: var(--fogo); }
+.design { --t: light-dark(#7a3f8f, #d9a6ea); } .front { --t: light-dark(#22608f, #93c8ee); } .back { --t: light-dark(#7a5708, #ecc872); } .conteudo { --t: light-dark(#15693e, #8fd3ab); } .etiqueta.erro { --t: var(--fogo); }
 .lista form input, .nova-lista input { margin-top: 8px; background: none; border-color: transparent; }
 .lista form input:is(:hover, :focus), .nova-lista input { background: var(--folha); }
 .nova-lista { width: 220px; flex: none; }

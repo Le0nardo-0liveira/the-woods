@@ -1,9 +1,9 @@
 // Liga tudo: rotas, cliques, formulários, arrastar cartões e tempo real.
-import { S, html, chamar, carregar, limparDados, nome, projeto, hoje, somar, horarioLivre, minutos, relogio, paraData, paraTexto } from './base.js?v=dd665bf4da';
-import { naNuvem, escutarNuvem } from './nuvem.js?v=dd665bf4da';
-import { medir, fluir } from './fluido.js?v=dd665bf4da';
-import * as T from './telas.js?v=dd665bf4da';
-import * as D from './dialogos.js?v=dd665bf4da';
+import { S, html, chamar, carregar, limparDados, nome, projeto, hoje, somar, horarioLivre, minutos, relogio, paraData, paraTexto } from './base.js?v=4d2feff994';
+import { naNuvem, escutarNuvem } from './nuvem.js?v=4d2feff994';
+import { medir, fluir } from './fluido.js?v=4d2feff994';
+import * as T from './telas.js?v=4d2feff994';
+import * as D from './dialogos.js?v=4d2feff994';
 
 const app = document.getElementById('app');
 const avisos = document.getElementById('avisos');
