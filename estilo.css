@@ -81,7 +81,9 @@ input[type=checkbox], input[type=radio] { width: 20px; height: 20px; margin: 0; 
 .lado small, .lado h2 { color: #a1a1a8; }
 .marca { display: flex; align-items: center; gap: 10px; padding: 0 10px; font-size: 22px; font-weight: 800; letter-spacing: -.02em; text-decoration: none; }
 .marca svg { width: 32px; } .marca path { fill: var(--broto); } .marca path + path { fill: #4b9464; }
-.lado nav { display: grid; gap: 2px; }
+.lado nav { position: relative; display: grid; gap: 2px; }
+.lado nav a { position: relative; } .lado nav [data-ativa], .lado nav [data-ativa]:hover { background: none; }
+.gotas { position: absolute; inset: 0; pointer-events: none; } .gotas i { position: absolute; border-radius: 12px; background: #3a3a3d; } .gotas i + i { opacity: 0; border-radius: 99px; } .gotas.fluindo { filter: url(#gosma); }
 .lado a:not(.marca) { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 4px 12px; border-radius: 12px; text-decoration: none; font-weight: 600; }
 .lado a:not(.marca):hover, .eu button:hover { background: #ffffff14; }
 .lado [aria-current] { background: #ffffff1f; }
@@ -269,9 +271,14 @@ legend { padding: 0; margin-bottom: 8px; font-size: 15px; font-weight: 600; }
 @media (max-width: 1080px) { .colunas { grid-template-columns: minmax(0, 1fr); gap: 36px; } }
 @media (max-width: 860px) {
   #app:has(.lado) { grid-template-columns: minmax(0, 1fr); }
-  .lado { position: fixed; inset: auto 0 0; z-index: 4; height: auto; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); } .marca, .pastas, .eu { display: none; } .eu-topo { display: grid; }
-  .lado nav { grid-template-columns: repeat(4, 1fr); } .lado a:not(.marca) { position: relative; flex-direction: column; justify-content: center; gap: 1px; padding: 6px 2px; font-size: 13px; } .conta { position: absolute; top: 2px; left: 54%; margin: 0; min-width: 20px; padding: 0 5px; font-size: 13px; }
-  #conteudo { padding-bottom: 110px; } #avisos { bottom: 86px; }
+  .lado { position: fixed; inset: auto 12px calc(12px + env(safe-area-inset-bottom)); z-index: 4; height: auto; max-width: 420px; margin: auto; padding: 6px; border-radius: 99px; background: #1d1d1fee; box-shadow: 0 0 0 1px #ffffff1f, 0 10px 34px #00000059; } .marca, .pastas, .eu { display: none; } .eu-topo { display: grid; }
+  .lado nav { display: flex; gap: 4px; }
+  .lado nav a:not(.marca) { flex: 0 0 54px; height: 54px; justify-content: center; gap: 9px; padding: 0; border-radius: 99px; color: #a1a1a8; font-size: 16px; font-weight: 700; }
+  .lado nav a > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .lado nav a[data-ativa]:not(.marca) { flex: 1 1 0; color: #14200c; } .lado nav a[data-ativa] > span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: nowrap; }
+  .gotas i { border-radius: 99px; background: linear-gradient(#c3f58a, #8fdc4b); }
+  .conta { position: absolute; top: 5px; right: 6px; margin: 0; min-width: 20px; padding: 0 5px; font-size: 13px; } .lado nav [data-ativa] .conta { position: static; background: #14200c; color: #c3f58a; }
+  #conteudo { padding-bottom: 110px; } #avisos { bottom: calc(92px + env(safe-area-inset-bottom)); }
   .entrada { grid-template-columns: 1fr; grid-template-rows: 34dvh auto; } .paisagem .mata { height: auto; aspect-ratio: 4 / 5; bottom: auto; }
 }
 @media (max-width: 560px) {

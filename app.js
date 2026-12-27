@@ -1,8 +1,9 @@
 // Liga tudo: rotas, cliques, formulários, arrastar cartões e tempo real.
-import { S, html, chamar, carregar, limparDados, nome, projeto, hoje, somar, horarioLivre, minutos, relogio, paraData, paraTexto } from './base.js?v=0e70cad5e3';
-import { naNuvem, escutarNuvem } from './nuvem.js?v=0e70cad5e3';
-import * as T from './telas.js?v=0e70cad5e3';
-import * as D from './dialogos.js?v=0e70cad5e3';
+import { S, html, chamar, carregar, limparDados, nome, projeto, hoje, somar, horarioLivre, minutos, relogio, paraData, paraTexto } from './base.js?v=49ee927b44';
+import { naNuvem, escutarNuvem } from './nuvem.js?v=49ee927b44';
+import { medir, fluir } from './fluido.js?v=49ee927b44';
+import * as T from './telas.js?v=49ee927b44';
+import * as D from './dialogos.js?v=49ee927b44';
 
 const app = document.getElementById('app');
 const avisos = document.getElementById('avisos');
@@ -24,7 +25,9 @@ function desenhar() {
   // Guarda foco e rolagem, para a tela não "pular" quando chega uma novidade.
   const foco = document.activeElement?.id;
   const rolagens = [...app.querySelectorAll('[data-rola]')].map((e) => [e.dataset.rola, e.scrollLeft, e.scrollTop]);
+  const menu = medir();
   app.innerHTML = T.moldura(r.pagina === 'projeto' ? `projeto${r.id}` : r.pagina, tela);
+  fluir(menu);
   for (const [k, x, y] of rolagens) { const e = app.querySelector(`[data-rola="${k}"]`); if (e) { e.scrollLeft = x; e.scrollTop = y; } }
   if (foco && !document.getElementById('dialogo').open) document.getElementById(foco)?.focus();
 }
