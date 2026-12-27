@@ -193,8 +193,9 @@ kbd { margin-left: auto; font: 600 13px/1 Figtree, sans-serif; padding: 5px 9px;
 /* calendário */
 .ferramentas { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px; margin-bottom: 18px; } .ferramentas h2 { flex: 1; }
 .passo { display: flex; align-items: center; }
-.troca { display: flex; background: var(--relevo); border-radius: 99px; padding: 4px; }
+.troca { position: relative; display: flex; background: var(--relevo); border-radius: 99px; padding: 4px; }
 .troca button { min-height: 38px; padding: 0 17px; border-radius: 99px; font-weight: 600; color: var(--suave); } .troca [aria-pressed=true] { background: var(--ativo); color: var(--tinta); box-shadow: 0 1px 3px #00000022; }
+.troca button { position: relative; } .troca.correndo [aria-pressed=true] { background: none; box-shadow: none; } .troca .gotas i { border-radius: 99px; background: var(--ativo); }
 .filtro { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
 .filtro button { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 14px 4px 7px; border-radius: 99px; background: var(--folha); font-weight: 600; font-size: 15px; } .filtro [aria-pressed=false] { opacity: .5; text-decoration: line-through; }
 .rolagem { overflow: auto; background: var(--folha); border-radius: var(--raio); }
