@@ -50,7 +50,7 @@ export function moldura(rota, tela) {
   </aside>
   <main id="conteudo" tabindex="-1">
     <div class="topo"><button class="buscar" data-a="buscar">${icone('busca')}<span>Buscar</span><kbd>/</kbd></button>
-      <button class="botao forte" data-a="criar">${icone('mais')}Criar</button></div>
+      <button class="botao forte" data-a="criar">${icone('mais')}Criar</button><button class="eu-topo" data-a="perfil" aria-label="Seu perfil">${avatar(S.eu)}</button></div>
     ${tela}</main>`;
 }
 

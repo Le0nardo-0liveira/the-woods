@@ -66,6 +66,7 @@ function sincronizar() {
 }
 function contarNovidades(antes) {
   if (!antes) return;
+  if (antes.dono !== S.eu && S.dono === S.eu) avisar('Agora você administra o time. Veja em Seu perfil.');
   const velhos = new Map(antes.pedidos.map((p) => [p.id, p]));
   for (const p of S.pedidos) {
     const v = velhos.get(p.id);
@@ -127,6 +128,10 @@ const acoes = {
   trocarSenha: D.janelaSenha,
   acessos: D.janelaAcessos,
   linkSenha: async (el) => { const p = achar('pessoas', num(el)); const r = await chamar('senha.link', { id: p.id }); D.janelaLink(p, `${location.origin}${location.pathname}#/senha/${r.token}`); },
+  passarAdmin: (el) => {
+    const p = achar('pessoas', num(el));
+    D.confirmar(`Tornar ${p.nome} administrador do time?`, `${p.nome} passa a ver o código da equipe e a gerar links de senha. Você deixa de poder fazer isso, e só ${p.nome} poderá devolver a função.`, 'Passar administração', async () => { await fazer('admin.passar', { id: p.id }); avisar(`${p.nome} agora administra o time.`); });
+  },
   copiarLink: async () => { const c = document.getElementById('link'); c.select(); try { await navigator.clipboard.writeText(c.value); avisar('Link copiado.'); } catch { avisar('Aperte Ctrl+C ou Cmd+C para copiar.'); } },
   irFechando: (el) => { D.fechar(); location.hash = el.getAttribute('href'); },
   verPedido: () => { D.fechar(); Object.assign(filtro, { quem: 'todos', tipo: 'tudo' }); location.hash = '#/pedidos'; desenhar(); },
