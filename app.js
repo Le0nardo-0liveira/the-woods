@@ -1,9 +1,11 @@
 // Liga tudo: rotas, cliques, formulários, arrastar cartões e tempo real.
-import { S, html, chamar, carregar, limparDados, nome, projeto, hoje, somar, horarioLivre, minutos, relogio, paraData, paraTexto } from './base.js?v=8b543fc05c';
-import { naNuvem, escutarNuvem } from './nuvem.js?v=8b543fc05c';
-import { medir, fluir } from './fluido.js?v=8b543fc05c';
-import * as T from './telas.js?v=8b543fc05c';
-import * as D from './dialogos.js?v=8b543fc05c';
+import { S, html, chamar, carregar, limparDados, nome, projeto, hoje, somar, horarioLivre, minutos, relogio, paraData, paraTexto } from './base.js?v=902960ec98';
+import { naNuvem, escutarNuvem } from './nuvem.js?v=902960ec98';
+import { medir, fluir } from './fluido.js?v=902960ec98';
+import { remendar } from './remendo.js?v=902960ec98';
+import { adiantar } from './adiantar.js?v=902960ec98';
+import * as T from './telas.js?v=902960ec98';
+import * as D from './dialogos.js?v=902960ec98';
 
 const app = document.getElementById('app');
 const avisos = document.getElementById('avisos');
@@ -17,7 +19,9 @@ function rota() {
   const [, pagina = 'hoje', id, aba = ''] = location.hash.split('/');
   return { pagina: pagina || 'hoje', id: Number(id), aba };
 }
+let desenhado = 0;
 function desenhar() {
+  desenhado = Date.now();
   if (!S) { app.innerHTML = T.entrada(inicio, tokenSenha ? 'nova' : modoEntrada); return; }
   const r = rota();
   const tela = r.pagina === 'projetos' ? T.telaProjetos() : r.pagina === 'projeto' ? T.telaProjeto(r.id, r.aba)
@@ -26,19 +30,17 @@ function desenhar() {
   const foco = document.activeElement?.id;
   const rolagens = [...app.querySelectorAll('[data-rola]')].map((e) => [e.dataset.rola, e.scrollLeft, e.scrollTop]);
   const menu = medir();
-  app.innerHTML = T.moldura(r.pagina === 'projeto' ? `projeto${r.id}` : r.pagina, tela);
+  remendar(app, T.moldura(r.pagina === 'projeto' ? `projeto${r.id}` : r.pagina, tela));
   fluir(menu);
   for (const [k, x, y] of rolagens) { const e = app.querySelector(`[data-rola="${k}"]`); if (e) { e.scrollLeft = x; e.scrollTop = y; } }
-  if (foco && !document.getElementById('dialogo').open) document.getElementById(foco)?.focus();
+  if (foco && document.activeElement?.id !== foco && !document.getElementById('dialogo').open) document.getElementById(foco)?.focus();
 }
-const digitando = () => { const a = document.activeElement; return app.contains(a) && a.matches('input') && a.value !== ''; };
 function novidade() {
-  if (arrastando || digitando()) { pendente = true; return; }
+  if (arrastando) { pendente = true; return; }
   pendente = false;
   desenhar();
   D.atualizar();
 }
-app.addEventListener('focusout', () => setTimeout(() => pendente && novidade()));
 addEventListener('hashchange', () => {
   if (location.hash.startsWith('#/senha/')) return location.reload();
   if (S) { desenhar(); scrollTo(0, 0); } });
@@ -52,14 +54,21 @@ function avisar(texto, erro) {
 }
 
 // ---------- dados e tempo real ----------
-let buscando = null, denovo = false;
+let buscando = null, denovo = false, enviando = 0, ultimaBusca = 0, marcada = null, vistos = null;
 // Vários avisos seguidos viram uma busca só.
 function sincronizar() {
   if (buscando) { denovo = true; return buscando; }
   buscando = (async () => {
     try {
-      do { denovo = false; const antes = S; await carregar(); contarNovidades(antes); } while (denovo);
-      novidade();
+      let mudou = false;
+      do {
+        denovo = false;
+        ultimaBusca = Date.now();
+        // Uma resposta antiga não apaga o que a pessoa acabou de fazer: quem envia busca de novo no fim.
+        if (await carregar(() => !enviando)) { mudou = true; contarNovidades(); }
+      } while (denovo);
+      // Sem novidade, só atualiza os textos que dependem da hora ("há 5 min").
+      if (mudou || Date.now() - desenhado > 60e3) novidade();
     } catch (e) {
       if (e.codigo === 401) return encerrar();
       if (e.codigo === 403) return comecar(); // foi removido do time
@@ -68,7 +77,14 @@ function sincronizar() {
   })();
   return buscando;
 }
-function contarNovidades(antes) {
+// Aviso de que o time mudou algo. Em uma rajada de mudanças, busca no máximo uma vez a cada 0,8 segundo.
+function avisoDoTime() {
+  if (marcada) return;
+  marcada = setTimeout(() => { marcada = null; if (S) sincronizar(); }, Math.max(0, ultimaBusca + 800 - Date.now()));
+}
+function contarNovidades() {
+  const antes = vistos;
+  vistos = { dono: S.dono, pedidos: S.pedidos.map((p) => ({ id: p.id, vez: p.vez, status: p.status })), etapas: S.etapas.map((e) => ({ id: e.id, status: e.status })) };
   if (!antes) return;
   if (antes.dono !== S.eu && S.dono === S.eu) avisar('Agora você administra o time. Veja em Configurações.');
   const velhos = new Map(antes.pedidos.map((p) => [p.id, p]));
@@ -84,12 +100,20 @@ function contarNovidades(antes) {
   }
 }
 async function fazer(acao, dados) {
-  const r = await chamar(acao, dados);
+  const desfazer = adiantar(acao, dados);
+  if (desfazer) novidade();
+  enviando++;
+  let r;
+  try { r = await chamar(acao, dados); } catch (e) {
+    if (desfazer) { desfazer(); if (S) novidade(); }
+    throw e;
+  } finally { enviando--; }
   await sincronizar();
   return r;
 }
 async function comecar() {
-  try { await carregar(); } catch (e) {
+  vistos = null;
+  try { await carregar(); contarNovidades(); } catch (e) {
     // Tem conta, mas ainda não entrou no time.
     if (e.codigo !== 403) throw e;
     parar?.();
@@ -102,7 +126,7 @@ async function comecar() {
   desenhar();
   parar?.();
   parar = null;
-  parar = await (naNuvem ? escutarNuvem : escutarLocal)(sincronizar);
+  parar = await (naNuvem ? escutarNuvem : escutarLocal)(avisoDoTime);
 }
 function escutarLocal(aoMudar) {
   const canal = new EventSource('/api/aovivo');
@@ -165,7 +189,7 @@ const acoes = {
   excluirLista: async (el) => { await fazer('lista.excluir', { id: num(el) }); D.fechar(); },
   abrirCartao: (el) => D.janelaCartao(num(el)),
   excluirCartao: (el) => { const id = num(el); D.confirmar('Excluir cartão?', `“${achar('cartoes', id).titulo}” será apagado com os passos e a conversa. Não dá para desfazer.`, 'Excluir', () => fazer('cartao.excluir', { id })); },
-  excluirItem: async (el) => { await fazer('item.excluir', { id: num(el) }); D.atualizar(true); },
+  excluirItem: async (el) => { await fazer('item.excluir', { id: num(el) }); },
 
   calAndar: (el) => {
     const n = num(el, 'n');
@@ -252,8 +276,8 @@ const formularios = {
   lista: (d, f) => salvar('lista.editar', { ...d, id: num(f) }),
   novaLista: async (d, f) => { if (d.nome.trim()) { f.reset(); await fazer('lista.criar', { ...d, projeto: num(f, 'projeto') }); } },
   novoCartao: async (d, f) => { if (d.titulo.trim()) { f.reset(); await fazer('cartao.criar', { ...d, lista: num(f, 'lista') }); } },
-  novoItem: async (d, f) => { if (d.texto.trim()) { f.reset(); await fazer('item.criar', { ...d, cartao: num(f, 'cartao') }); D.atualizar(true); } },
-  comentar: async (d, f) => { if (d.texto.trim()) { f.reset(); await fazer('comentario.criar', { ...d, cartao: num(f, 'cartao') }); D.atualizar(true); } },
+  novoItem: async (d, f) => { if (d.texto.trim()) { f.reset(); await fazer('item.criar', { ...d, cartao: num(f, 'cartao') }); } },
+  comentar: async (d, f) => { if (d.texto.trim()) { f.reset(); await fazer('comentario.criar', { ...d, cartao: num(f, 'cartao') }); } },
   reuniao: (d, f, v) => salvar(f.dataset.id ? 'evento.editar' : 'evento.criar', { ...d, id: num(f), pessoas: v.getAll('pessoas') }),
   pedido: async (d, f) => { await salvar('pedido.criar', { ...d, tipo: f.dataset.tipo }); avisar('Pedido enviado.'); },
   remarcar: (d, f) => salvar('pedido.responder', { ...d, id: num(f), resposta: 'remarcar' }),

@@ -1,7 +1,8 @@
 // Janelas: criar e editar projeto, etapa, cartão, reunião e pedido.
-import { S, html, icone, avatar, nome, pessoa, projeto, etapasDe, hoje, somar, formatar, minutos, relogio, choques, faz } from './base.js?v=8b543fc05c';
-import { ESPECIES, arvore } from './arvores.js?v=8b543fc05c';
-import { ETIQUETAS, disponibilidade } from './telas.js?v=8b543fc05c';
+import { S, html, icone, avatar, nome, pessoa, projeto, etapasDe, itensDe, falasDe, hoje, somar, formatar, minutos, relogio, choques, faz } from './base.js?v=902960ec98';
+import { remendar } from './remendo.js?v=902960ec98';
+import { ESPECIES, arvore } from './arvores.js?v=902960ec98';
+import { ETIQUETAS, disponibilidade } from './telas.js?v=902960ec98';
 
 const dlg = document.getElementById('dialogo');
 let refazer = null; // redesenha a janela aberta quando os dados mudam
@@ -19,19 +20,11 @@ let comecouFora = false;
 dlg.addEventListener('pointerdown', (e) => { comecouFora = e.target === dlg; });
 dlg.addEventListener('click', (e) => { if (e.target === dlg && comecouFora) fechar(); });
 
-export function atualizar(forcar) {
+export function atualizar() {
   if (!dlg.open || !refazer) return;
-  const foco = document.activeElement;
-  if (!forcar && dlg.contains(foco) && foco.matches('input:not([type=checkbox]), textarea, select')) return;
   const c = refazer();
   if (!c) return fechar();
-  const id = foco?.id, rola = dlg.scrollTop;
-  // Passo ou comentário digitado e ainda não enviado continua no lugar.
-  const rascunhos = forcar ? [] : [...dlg.querySelectorAll('#ni, #nf')].map((e) => [e.id, e.value]);
-  dlg.innerHTML = c;
-  for (const [k, v] of rascunhos) { const e = document.getElementById(k); if (e) e.value = v; }
-  dlg.scrollTop = rola;
-  if (id) document.getElementById(id)?.focus();
+  remendar(dlg, c);
 }
 
 // ---------- peças ----------
@@ -76,7 +69,7 @@ export function janelaCartao(id) {
   const desenhar = () => {
     const c = S.cartoes.find((x) => x.id === id);
     if (!c) return null;
-    const itens = S.itens.filter((i) => i.cartao === id), falas = S.comentarios.filter((x) => x.cartao === id), ped = S.pedidos.find((p) => p.cartao === id);
+    const itens = itensDe(id), falas = falasDe(id), ped = S.pedidos.find((p) => p.cartao === id);
     const campo = (n) => html`id="cc-${n}" data-c="campoCartao" data-id="${id}" name="${n}"`;
     return html`<div class="janela larga">${topo(projeto(c.projeto).nome)}
       <label><span class="so-leitor">Título</span><textarea class="titulo-cartao" rows="1" ${campo('titulo')} maxlength="200">${c.titulo}</textarea></label>
@@ -86,7 +79,7 @@ export function janelaCartao(id) {
         <label>Tipo<select ${campo('etiqueta')}><option value="">Nenhum</option>${opcoes(Object.entries(ETIQUETAS), c.etiqueta)}</select></label></div>
       <label>Descrição<textarea rows="3" ${campo('descricao')} maxlength="5000" placeholder="Detalhes, links, combinados…">${c.descricao}</textarea></label>
       <h3>Passos${itens.length > 0 && html` <small>${itens.filter((i) => i.feito).length} de ${itens.length}</small>`}</h3>
-      <ul class="passos">${itens.map((i) => html`<li><label><input type="checkbox" id="it${i.id}" data-c="marcarItem" data-id="${i.id}" ${i.feito && 'checked'}><span>${i.texto}</span></label><button class="so-icone" data-a="excluirItem" data-id="${i.id}" aria-label="Excluir passo: ${i.texto}">${icone('fechar')}</button></li>`)}</ul>
+      <ul class="passos">${itens.map((i) => html`<li data-id="${i.id}"><label><input type="checkbox" id="it${i.id}" data-c="marcarItem" data-id="${i.id}" ${!!i.feito && 'checked'}><span>${i.texto}</span></label><button class="so-icone" data-a="excluirItem" data-id="${i.id}" aria-label="Excluir passo: ${i.texto}">${icone('fechar')}</button></li>`)}</ul>
       <form data-f="novoItem" data-cartao="${id}"><label class="so-leitor" for="ni">Novo passo</label><input id="ni" name="texto" maxlength="200" placeholder="Adicionar passo" autocomplete="off"></form>
       <h3>Conversa</h3><ul class="falas">${falas.map((f) => html`<li>${avatar(f.pessoa)}<div><b>${nome(f.pessoa)}</b> <small>${faz(f.quando)}</small><p>${f.texto}</p></div></li>`)}</ul>
       <form class="falar" data-f="comentar" data-cartao="${id}"><label class="so-leitor" for="nf">Comentar</label><input id="nf" name="texto" maxlength="2000" placeholder="Escreva um comentário" autocomplete="off"><button class="botao">Enviar</button></form>

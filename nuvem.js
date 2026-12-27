@@ -1,12 +1,12 @@
 // Conversa com o Supabase. Responde às mesmas chamadas que o servidor local, então as telas não mudam.
-import { SUPABASE_URL, SUPABASE_CHAVE } from './config.js?v=8b543fc05c';
+import { SUPABASE_URL, SUPABASE_CHAVE } from './config.js?v=902960ec98';
 
 export const naNuvem = !!(SUPABASE_URL && SUPABASE_CHAVE);
 let cliente = null;
 function conectar() {
   return (cliente ??= new Promise((ok, ruim) => {
     const s = document.createElement('script');
-    s.src = new URL('./supabase.js?v=8b543fc05c', import.meta.url);
+    s.src = new URL('./supabase.js?v=902960ec98', import.meta.url);
     s.onload = () => ok(window.supabase.createClient(SUPABASE_URL, SUPABASE_CHAVE, { auth: { storageKey: 'the-woods', detectSessionInUrl: false } }));
     s.onerror = () => { cliente = null; ruim(falha('Sem conexão. Tente de novo.')); };
     document.head.append(s);
@@ -79,9 +79,9 @@ export async function escutarNuvem(aoMudar) {
   const c = await conectar();
   let primeira = true;
   const canal = c.channel('woods')
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'woods_pulso' }, aoMudar)
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'woods_pulso' }, () => document.visibilityState === 'visible' && aoMudar())
     .subscribe((s) => { if (s === 'SUBSCRIBED') { if (!primeira) aoMudar(); primeira = false; } });
-  // Celular em segundo plano perde avisos: ao voltar para a tela, busca tudo.
+  // Em segundo plano, não gasta internet nem bateria: ao voltar para a tela, busca tudo.
   const voltou = () => document.visibilityState === 'visible' && aoMudar();
   document.addEventListener('visibilitychange', voltou);
   return () => { document.removeEventListener('visibilitychange', voltou); c.removeChannel(canal); };

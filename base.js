@@ -1,6 +1,6 @@
 // Ferramentas comuns: HTML seguro, datas, dados e chamadas ao servidor.
 
-import { naNuvem, chamarNuvem } from './nuvem.js?v=8b543fc05c';
+import { naNuvem, chamarNuvem } from './nuvem.js?v=902960ec98';
 
 // ---------- HTML seguro ----------
 // Tudo que entra em ${} é tratado como texto. Só outro html`` passa como marcação.
@@ -57,26 +57,54 @@ export async function chamar(acao, corpo) {
   if (!r.ok) throw Object.assign(new Error(d.erro || 'Algo deu errado.'), { codigo: r.status });
   return d;
 }
-export async function carregar() {
+let guardado = '';
+// Busca os dados. Devolve false se nada mudou. "pode" diz se ainda vale trocar os dados quando a resposta chega.
+export async function carregar(pode = () => true) {
   const s = await chamar('estado');
+  if (!pode()) return false;
+  const texto = JSON.stringify(s);
+  if (S && texto === guardado) return false;
+  guardado = texto;
   // Quem saiu some das escolhas, mas o nome continua aparecendo no que já fez.
   S = { ...s, todas: s.pessoas, pessoas: s.pessoas.filter((p) => !p.saiu) };
-  return S;
+  indexar();
+  return true;
 }
-export const limparDados = () => { S = null; };
+export const limparDados = () => { S = null; guardado = ''; };
 
-export const pessoa = (id) => S.todas.find((p) => p.id === id);
+// Índices: cada tela acha o que precisa sem percorrer tudo de novo.
+let I = {};
+const juntar = (lista, campo) => {
+  const m = new Map();
+  for (const x of lista) { const k = x[campo]; m.has(k) ? m.get(k).push(x) : m.set(k, [x]); }
+  return m;
+};
+export function indexar() {
+  // Os dados na tela podem ter sido adiantados: a próxima busca sempre vale.
+  if (I.S === S) guardado = '';
+  I = {
+    S, pessoas: new Map(S.todas.map((p) => [p.id, p])), projetos: new Map(S.projetos.map((p) => [p.id, p])),
+    etapas: juntar(S.etapas, 'projeto'), cartoes: juntar(S.cartoes, 'projeto'), naLista: juntar(S.cartoes, 'lista'),
+    itens: juntar(S.itens, 'cartao'), falas: juntar(S.comentarios, 'cartao'), eventos: juntar(S.eventos, 'data'),
+    finais: new Set(S.listas.filter((l) => l.final).map((l) => l.id)),
+  };
+}
+const de = (nome, id) => I[nome].get(id) ?? [];
+
+export const pessoa = (id) => I.pessoas.get(id);
 export const nome = (id) => (id === S.eu ? 'Você' : pessoa(id)?.nome ?? 'Ninguém');
-export const projeto = (id) => S.projetos.find((p) => p.id === id);
-export const etapasDe = (id) => S.etapas.filter((e) => e.projeto === id);
-export const cartoesDe = (id) => S.cartoes.filter((c) => c.projeto === id);
-const finais = () => new Set(S.listas.filter((l) => l.final).map((l) => l.id));
-export const pronto = (c) => finais().has(c.lista);
+export const projeto = (id) => I.projetos.get(id);
+export const etapasDe = (id) => de('etapas', id);
+export const cartoesDe = (id) => de('cartoes', id);
+export const naLista = (id) => de('naLista', id);
+export const itensDe = (id) => de('itens', id);
+export const falasDe = (id) => de('falas', id);
+export const eventosEm = (data) => de('eventos', data);
+export const pronto = (c) => I.finais.has(c.lista);
 export function progresso(id) {
-  const f = finais();
   const e = etapasDe(id), c = cartoesDe(id);
   const total = e.length + c.length;
-  const feitos = e.filter((x) => x.status === 'pronto').length + c.filter((x) => f.has(x.lista)).length;
+  const feitos = e.filter((x) => x.status === 'pronto').length + c.filter(pronto).length;
   return { total, feitos, parte: total ? feitos / total : 0 };
 }
 
@@ -98,7 +126,7 @@ export const dataImpossivel = (e) => {
 };
 
 // ---------- agenda ----------
-export const eventosDe = (p, data) => S.eventos.filter((e) => e.data === data && e.pessoas.includes(p));
+export const eventosDe = (p, data) => eventosEm(data).filter((e) => e.pessoas.includes(p));
 export const choques = (pessoas, data, inicio, fim, ignorar) =>
   !data || !(inicio < fim) ? [] : pessoas.flatMap((p) => eventosDe(p, data).filter((e) => e.id !== ignorar && e.inicio < fim && e.fim > inicio).map((evento) => ({ p, evento })));
 // Primeiro horário, a partir do escolhido, em que todos estão livres, em dias úteis, das 8h às 18h.

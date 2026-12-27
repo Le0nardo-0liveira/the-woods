@@ -3,8 +3,6 @@ const calmo = matchMedia('(prefers-reduced-motion: reduce)');
 const caixa = (el) => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
 const estilo = (c) => ({ left: `${c.x}px`, top: `${c.y}px`, width: `${c.w}px`, height: `${c.h}px` });
 const achar = () => document.querySelector('.lado nav');
-// No computador a marca é cinza sobre preto: ela fica verde enquanto corre, para o movimento aparecer, e volta ao cinza.
-const VERDE = '#1b8550';
 const trocas = () => [...document.querySelectorAll('.troca')].map((el) => [el, el.getAttribute('aria-label'), el.querySelector('[aria-pressed=true]')]);
 const posicao = (b) => [...b.parentNode.querySelectorAll('button')].indexOf(b);
 
@@ -43,10 +41,12 @@ function fluirTrocas(antes) {
 }
 
 // A marca desliza de um lugar para o outro. Devolve a promessa do fim.
+// Só usa transform e opacity: a placa de vídeo anima sozinha, sem o celular refazer a página a cada quadro.
 function deslizar(cabeca, partida, fim, { tempo = 340, verde = true } = {}) {
-  cabeca.animate([estilo(partida), estilo(fim)], { duration: tempo, easing: 'cubic-bezier(.34, 1.28, .5, 1)' });
-  if (verde) cabeca.animate([{}, { backgroundColor: VERDE, offset: 0.2 }, { backgroundColor: VERDE, offset: 0.6 }, {}], { duration: 460 });
-  return Promise.all(cabeca.getAnimations().map((a) => a.finished)).catch(() => {});
+  const de = `translate(${partida.x - fim.x}px, ${partida.y - fim.y}px) scale(${partida.w / fim.w}, ${partida.h / fim.h})`;
+  const partes = [cabeca.animate([{ transform: de }, { transform: 'none' }], { duration: tempo, easing: 'cubic-bezier(.34, 1.28, .5, 1)' })];
+  if (verde) partes.push(cabeca.animate([{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.6 }, { opacity: 0 }], { duration: 460, pseudoElement: '::after' }));
+  return Promise.all(partes.map((a) => a.finished)).catch(() => {});
 }
 
 function fluirMenu(antes) {
@@ -60,7 +60,7 @@ function fluirMenu(antes) {
 
   const velha = caixa(nav.querySelector(`[data-aba="${antes.aba}"]`));
   const emPe = Math.abs(fim.y - velha.y) > Math.abs(fim.x - velha.x);
-  // No celular a marca já é verde.
+  // No computador a marca é cinza sobre preto: fica verde enquanto corre, para o movimento aparecer. No celular ela já é verde.
   deslizar(cabeca, antes.marca, fim, emPe ? {} : { tempo: 460, verde: false });
 
   for (const a of nav.querySelectorAll('[data-aba]')) {
@@ -69,7 +69,7 @@ function fluirMenu(antes) {
   }
   // O ícone que ficou para trás segue escuro enquanto a cor ainda passa por ele.
   if (!emPe) nav.querySelector(`[data-aba="${antes.aba}"]`).animate([{ color: '#14200c' }, { color: '#14200c', offset: 0.4 }, {}], { duration: 220 });
-  if (!emPe) ativa.querySelector('span').animate([{ opacity: 0, filter: 'blur(5px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 260, delay: 150, fill: 'backwards', easing: 'ease-out' });
+  if (!emPe) for (const e of ativa.querySelectorAll('span, .conta')) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 150, fill: 'backwards', easing: 'ease-out' });
 }
 addEventListener('resize', () => fluir());
 document.fonts?.ready.then(() => fluir());

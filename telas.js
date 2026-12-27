@@ -1,9 +1,9 @@
 // As telas. Cada função lê os dados (S) e devolve o HTML.
 import {
   S, html, icone, avatar, prazo, nome, pessoa, projeto, etapasDe, cartoesDe, pronto, progresso, inicioDa, dataImpossivel,
-  eventosDe, choques, hoje, somar, formatar, segunda, paraData, minutos, perto, faz,
-} from './base.js?v=8b543fc05c';
-import { arvore, mata } from './arvores.js?v=8b543fc05c';
+  eventosDe, eventosEm, naLista, itensDe, falasDe, choques, hoje, somar, formatar, segunda, paraData, minutos, perto, faz,
+} from './base.js?v=902960ec98';
+import { arvore, mata } from './arvores.js?v=902960ec98';
 
 export const ETIQUETAS = { design: 'Design', front: 'Front', back: 'Back', conteudo: 'Conteúdo', erro: 'Erro' };
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
@@ -49,7 +49,7 @@ export function moldura(rota, tela) {
     <div class="pastas"><h2>Pastas</h2>${S.projetos.filter((p) => !p.arquivado).map((p) => html`<a href="#/projeto/${p.id}" ${rota === `projeto${p.id}` && html`aria-current="page"`}>${arvore(p.especie, progresso(p.id).parte, 'mini')}<span>${p.nome}</span></a>`)}</div>
     <div class="eu"><button data-a="perfil">${avatar(S.eu)}<span><b>${pessoa(S.eu).nome}</b><small>${pessoa(S.eu).funcao}</small></span></button><button class="so-icone" data-a="perfil" aria-label="Configurações" title="Configurações">${icone('config')}</button></div>
   </aside>
-  <main id="conteudo" tabindex="-1">
+  <main id="conteudo" data-tela="${rota}" tabindex="-1">
     <div class="topo"><button class="buscar" data-a="buscar">${icone('busca')}<span>Buscar</span><kbd>/</kbd></button>
       <button class="botao forte" data-a="criar">${icone('mais')}Criar</button><button class="so-icone eu-topo" data-a="perfil" aria-label="Configurações">${icone('config')}</button></div>
     ${tela}</main>`;
@@ -66,7 +66,7 @@ export function telaHoje() {
   const etapas = S.etapas.filter((e) => e.dono === S.eu && ids.has(e.projeto) && e.status !== 'pronto');
   return html`<header class="titulo"><div><h1>${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}${`, ${pessoa(S.eu).nome.split(' ')[0]}`}</h1>
     <p>${maiuscula(formatar(hoje(), { weekday: 'long', day: 'numeric', month: 'long' }))}. ${vez.length ? `${plural(vez.length, 'pedido espera', 'pedidos esperam')} sua resposta.` : 'Nenhum pedido espera sua resposta.'}</p></div></header>
-  ${ativos.length ? html`<section class="bosque" aria-label="Projetos">${ativos.map((p) => { const g = progresso(p.id); return html`<a href="#/projeto/${p.id}">${arvore(p.especie, g.parte)}<b>${p.nome}</b><small>${g.total ? `${Math.round(g.parte * 100)}% pronto` : 'Acabou de ser plantado'}</small></a>`; })}</section>`
+  ${ativos.length ? html`<section class="bosque" aria-label="Projetos">${ativos.map((p) => { const g = progresso(p.id); return html`<a href="#/projeto/${p.id}">${arvore(p.especie, g.parte)}<span class="chao"><b>${p.nome}</b><small>${g.total ? `${Math.round(g.parte * 100)}% pronto` : 'Acabou de ser plantado'}</small></span></a>`; })}</section>`
     : html`<section class="vazio-grande">${arvore('pinheiro', 0)}<h2>Plante o primeiro projeto</h2><p>Cada projeto vira uma árvore. Ela cresce quando o time entrega.</p><button class="botao forte" data-a="novoProjeto">Criar projeto</button></section>`}
   <div class="colunas">
     <div>
@@ -146,14 +146,14 @@ function acompanhar(id) {
 
 function quadro(id) {
   return html`<div class="quadro" data-rola="quadro">${S.listas.filter((l) => l.projeto === id).map((l) => {
-    const cs = S.cartoes.filter((c) => c.lista === l.id);
+    const cs = naLista(l.id);
     return html`<section class="lista ${l.final && 'final'}" data-lista="${l.id}" aria-label="${l.nome}"><header><button class="nome-lista" data-a="editarLista" data-id="${l.id}" title="Editar lista">${l.nome}</button><span>${cs.length}</span></header>
       <div class="cartoes" data-rola="l${l.id}">${cs.map((c) => cartao(c, l.final))}</div>
       <form data-f="novoCartao" data-lista="${l.id}"><label class="so-leitor" for="nc${l.id}">Novo cartão em ${l.nome}</label><input id="nc${l.id}" name="titulo" placeholder="Adicionar cartão" maxlength="200" autocomplete="off"></form></section>`;
   })}<form class="nova-lista" data-f="novaLista" data-projeto="${id}"><label class="so-leitor" for="nl">Nova lista</label><input id="nl" name="nome" placeholder="Nova lista" maxlength="40" autocomplete="off"></form></div>`;
 }
 function cartao(c, final) {
-  const itens = S.itens.filter((i) => i.cartao === c.id), falas = S.comentarios.filter((x) => x.cartao === c.id).length;
+  const itens = itensDe(c.id), falas = falasDe(c.id).length;
   return html`<div class="cartao" role="button" tabindex="0" draggable="true" data-a="abrirCartao" data-id="${c.id}" data-cartao="${c.id}">
     ${c.etiqueta && html`<span class="etiqueta ${c.etiqueta}">${ETIQUETAS[c.etiqueta]}</span>`}<b>${c.titulo}</b>
     <span class="rodape">${prazo(c.entrega, final)}${itens.length > 0 && html`<span>${icone('lista')}${itens.filter((i) => i.feito).length}/${itens.length}</span>`}${falas > 0 && html`<span>${icone('fala')}${falas}</span>`}<span class="cresce"></span>${c.dono && avatar(c.dono, 'p')}</span></div>`;
@@ -180,7 +180,7 @@ export function telaCalendario(c) {
     ${c.modo !== 'equipe' && html`<div class="filtro" role="group" aria-label="Mostrar pessoas">${S.pessoas.map((p) => html`<button data-a="calPessoa" data-id="${p.id}" aria-pressed="${!c.ocultos.has(p.id)}">${avatar(p.id, 'p')}${nome(p.id)}</button>`)}</div>`}
     ${c.modo === 'mes' ? mesInteiro(c) : c.modo === 'semana' ? semana(c, seg) : equipe(c.data)}`;
 }
-const visiveis = (c, data) => S.eventos.filter((e) => e.data === data && e.pessoas.some((p) => !c.ocultos.has(p)));
+const visiveis = (c, data) => eventosEm(data).filter((e) => e.pessoas.some((p) => !c.ocultos.has(p)));
 const corDe = (e) => (e.urgente ? 'urgente' : e.pessoas.length > 2 ? 'grupo' : `c${pessoa(e.pessoas[0])?.cor}`);
 
 function mesInteiro(c) {
@@ -211,12 +211,13 @@ function emColunas(evs) {
   if (grupo.length) fechar();
   return r;
 }
+const curto = (e) => minutos(e.fim) - minutos(e.inicio) < 60 && 'curto';
 const HORAS = Array.from({ length: (FIM_DIA - INICIO_DIA) / 60 }, (_, i) => INICIO_DIA / 60 + i);
 function semana(c, seg) {
   const ds = Array.from({ length: 7 }, (_, i) => somar(seg, i));
   return html`<div class="rolagem" data-rola="semana"><div class="semana"><div class="cab"></div>${ds.map((d) => html`<button class="cab ${d === hoje() && 'hoje'}" data-a="calDia" data-data="${d}">${formatar(d, { weekday: 'short' })}<b>${+d.slice(8)}</b></button>`)}
     <div class="horas" aria-hidden="true">${HORAS.map((h) => html`<span>${h}h</span>`)}</div>
-    ${ds.map((d) => html`<div class="coluna" data-novo="${d}">${emColunas(visiveis(c, d)).map(({ e, col, n }) => { const f = faixa(e.inicio, e.fim); return html`<button class="bloco ${corDe(e)}" style="top:${f.a}%;height:${f.t}%;left:${(col / n) * 100}%;width:${100 / n}%" data-a="abrirEvento" data-id="${e.id}" title="${e.titulo}, ${e.inicio} a ${e.fim}: ${e.pessoas.map(nome).join(', ')}"><b>${e.titulo}</b><small>${e.inicio} a ${e.fim}</small></button>`; })}${d === hoje() && agora('top')}</div>`)}</div></div>`;
+    ${ds.map((d) => html`<div class="coluna" data-novo="${d}">${emColunas(visiveis(c, d)).map(({ e, col, n }) => { const f = faixa(e.inicio, e.fim); return html`<button class="bloco ${corDe(e)} ${curto(e)}" style="top:${f.a}%;height:${f.t}%;left:${(col / n) * 100}%;width:${100 / n}%" data-a="abrirEvento" data-id="${e.id}" title="${e.titulo}, ${e.inicio} a ${e.fim}: ${e.pessoas.map(nome).join(', ')}"><b>${e.titulo}</b><small>${e.inicio} a ${e.fim}</small></button>`; })}${d === hoje() && agora('top')}</div>`)}</div></div>`;
 }
 const agora = (lado) => { const d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return m > INICIO_DIA && m < FIM_DIA && html`<i class="agora" style="${lado}:${pct(m)}%"></i>`; };
 
@@ -224,12 +225,12 @@ const agora = (lado) => { const d = new Date(), m = d.getHours() * 60 + d.getMin
 function equipeEmPe(data) {
   return html`<div class="rolagem em-pe" data-rola="em-pe"><div class="semana time" style="--n:${S.pessoas.length}"><div class="cab"></div>${S.pessoas.map((p) => html`<div class="cab">${avatar(p.id)}<span>${nome(p.id)}</span></div>`)}
     <div class="horas" aria-hidden="true">${HORAS.map((h) => html`<span>${h}h</span>`)}</div>
-    ${S.pessoas.map((p) => html`<div class="coluna" data-novo="${data}" data-pessoa="${p.id}" data-eixo="y">${emColunas(eventosDe(p.id, data)).map(({ e, col, n }) => { const f = faixa(e.inicio, e.fim); return html`<button class="bloco ${e.urgente ? 'urgente' : `c${p.cor}`} ${minutos(e.fim) - minutos(e.inicio) < 60 && 'curto'}" style="top:${f.a}%;height:${f.t}%;left:${(col / n) * 100}%;width:${100 / n}%" data-a="abrirEvento" data-id="${e.id}" title="${e.titulo}, ${e.inicio} a ${e.fim}"><b>${e.titulo}</b><small>${e.inicio}</small></button>`; })}${data === hoje() && agora('top')}</div>`)}</div></div>`;
+    ${S.pessoas.map((p) => html`<div class="coluna" data-novo="${data}" data-pessoa="${p.id}" data-eixo="y">${emColunas(eventosDe(p.id, data)).map(({ e, col, n }) => { const f = faixa(e.inicio, e.fim); return html`<button class="bloco ${e.urgente ? 'urgente' : `c${p.cor}`} ${curto(e)}" style="top:${f.a}%;height:${f.t}%;left:${(col / n) * 100}%;width:${100 / n}%" data-a="abrirEvento" data-id="${e.id}" title="${e.titulo}, ${e.inicio} a ${e.fim}"><b>${e.titulo}</b><small>${e.inicio}</small></button>`; })}${data === hoje() && agora('top')}</div>`)}</div></div>`;
 }
 function equipe(data) {
   return html`${equipeEmPe(data)}<div class="rolagem deitado" data-rola="equipe"><div class="equipe"><div class="regua" aria-hidden="true"><span></span><div>${HORAS.map((h) => html`<span>${h}h</span>`)}</div></div>
     ${S.pessoas.map((p) => { const evs = eventosDe(p.id, data); return html`<div class="raia"><div class="quem-e">${avatar(p.id)}<span><b>${nome(p.id)}</b><small>${evs.length ? plural(evs.length, 'reunião', 'reuniões') : 'Dia livre'}</small></span></div>
-      <div class="linha-tempo" data-novo="${data}" data-pessoa="${p.id}">${emColunas(evs).map(({ e, col, n }) => { const f = faixa(e.inicio, e.fim); return html`<button class="bloco ${e.urgente ? 'urgente' : `c${p.cor}`}" style="left:${f.a}%;width:${f.t}%;top:${10 + (col / n) * 80}%;height:${80 / n}%" data-a="abrirEvento" data-id="${e.id}" title="${e.titulo}, ${e.inicio} a ${e.fim}"><b>${e.titulo}</b><small>${e.inicio} a ${e.fim}</small></button>`; })}${data === hoje() && agora('left')}</div></div>`; })}</div></div>
+      <div class="linha-tempo" data-novo="${data}" data-pessoa="${p.id}">${emColunas(evs).map(({ e, col, n }) => { const f = faixa(e.inicio, e.fim); return html`<button class="bloco ${e.urgente ? 'urgente' : `c${p.cor}`} ${curto(e)}" style="left:${f.a}%;width:${f.t}%;top:${10 + (col / n) * 80}%;height:${80 / n}%" data-a="abrirEvento" data-id="${e.id}" title="${e.titulo}, ${e.inicio} a ${e.fim}"><b>${e.titulo}</b><small>${e.inicio} a ${e.fim}</small></button>`; })}${data === hoje() && agora('left')}</div></div>`; })}</div></div>
     <p class="nota">Clique em um espaço livre para marcar uma reunião com a pessoa naquele horário.</p>`;
 }
 

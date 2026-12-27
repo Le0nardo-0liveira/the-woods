@@ -29,3 +29,10 @@
   addEventListener('storage', (e) => { if (e.key === CHAVE || e.key === null) { atual = ler(); aplicar(); } });
   aplicar();
 }
+// A letra vem de fora: carrega sem segurar a página.
+{
+  const l = document.createElement('link');
+  l.rel = 'stylesheet';
+  l.href = 'https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap';
+  document.head.append(l);
+}
