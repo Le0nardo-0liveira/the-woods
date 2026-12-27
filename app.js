@@ -59,6 +59,7 @@ function sincronizar() {
       novidade();
     } catch (e) {
       if (e.codigo === 401) return encerrar();
+      if (e.codigo === 403) return comecar(); // foi removido do time
       avisar(e.message, true);
     } finally { buscando = null; }
   })();
@@ -88,6 +89,10 @@ async function comecar() {
   try { await carregar(); } catch (e) {
     // Tem conta, mas ainda não entrou no time.
     if (e.codigo !== 403) throw e;
+    parar?.();
+    parar = null;
+    D.fechar();
+    limparDados();
     modoEntrada = 'time';
     return desenhar();
   }
@@ -137,6 +142,11 @@ const acoes = {
     const p = achar('pessoas', num(el));
     D.confirmar(`Tornar ${p.nome} administrador do time?`, `${p.nome} passa a ver o código da equipe e a gerar links de senha. Você deixa de poder fazer isso, e só ${p.nome} poderá devolver a função.`, 'Passar administração', async () => { await fazer('admin.passar', { id: p.id }); avisar(`${p.nome} agora administra o time.`); });
   },
+  removerPessoa: (el) => {
+    const p = achar('pessoas', num(el));
+    D.confirmar(`Remover ${p.nome} do time?`, `${p.nome} perde o acesso agora. As tarefas em aberto ficam sem responsável, os pedidos pendentes são cancelados e a pessoa sai das próximas reuniões. O histórico continua.${S.codigo ? ' Depois, troque o código da equipe, porque essa pessoa já conhece o atual.' : ''}`, 'Remover do time', async () => { await fazer('pessoa.remover', { id: p.id }); avisar(`${p.nome} saiu do time.${S.codigo ? ' Troque o código em Configurações.' : ''}`); });
+  },
+  voltarPessoa: async (el) => { await fazer('pessoa.voltar', { id: num(el) }); D.janelaAcessos(); },
   copiarLink: async () => { const c = document.getElementById('link'); c.select(); try { await navigator.clipboard.writeText(c.value); avisar('Link copiado.'); } catch { avisar('Aperte Ctrl+C ou Cmd+C para copiar.'); } },
   irFechando: (el) => { D.fechar(); location.hash = el.getAttribute('href'); },
   verPedido: () => { D.fechar(); Object.assign(filtro, { quem: 'todos', tipo: 'tudo' }); location.hash = '#/pedidos'; desenhar(); },
@@ -220,6 +230,7 @@ const formularios = {
     await comecar();
   },
   participar: async (d) => { await chamar('participar', d); await comecar(); },
+  codigo: async (d) => { await fazer('codigo.trocar', d); avisar('Código da equipe trocado.'); D.janelaAcessos(); },
   redefinir: async (d) => { await chamar('redefinir', { ...d, token: tokenSenha }); tokenSenha = null; history.replaceState(null, '', '#/hoje'); await comecar(); },
   senha: async (d) => { await chamar('senha.trocar', d); D.fechar(); avisar('Senha trocada.'); await comecar(); },
   confirmar: async (d, f) => { await f.acao(); D.fechar(); },

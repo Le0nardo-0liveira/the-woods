@@ -57,10 +57,15 @@ export async function chamar(acao, corpo) {
   if (!r.ok) throw Object.assign(new Error(d.erro || 'Algo deu errado.'), { codigo: r.status });
   return d;
 }
-export async function carregar() { S = await chamar('estado'); return S; }
+export async function carregar() {
+  const s = await chamar('estado');
+  // Quem saiu some das escolhas, mas o nome continua aparecendo no que já fez.
+  S = { ...s, todas: s.pessoas, pessoas: s.pessoas.filter((p) => !p.saiu) };
+  return S;
+}
 export const limparDados = () => { S = null; };
 
-export const pessoa = (id) => S.pessoas.find((p) => p.id === id);
+export const pessoa = (id) => S.todas.find((p) => p.id === id);
 export const nome = (id) => (id === S.eu ? 'Você' : pessoa(id)?.nome ?? 'Ninguém');
 export const projeto = (id) => S.projetos.find((p) => p.id === id);
 export const etapasDe = (id) => S.etapas.filter((e) => e.projeto === id);
