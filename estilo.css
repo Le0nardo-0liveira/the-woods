@@ -224,7 +224,7 @@ kbd { margin-left: auto; font: 600 13px/1 Figtree, sans-serif; padding: 5px 9px;
 .chip.entrega { background: none; color: var(--tinta); box-shadow: inset 0 0 0 1.5px var(--acento); } .dia .mais { font-size: 13px; color: var(--suave); padding-left: 8px; }
 
 /* pedidos */
-.pedidos { align-items: start; }
+.pedidos { align-items: start; } .resolvidos { margin-top: 40px; }
 .pedido { display: grid; gap: 9px; padding: 18px 20px; background: var(--folha); border-radius: var(--raio); } .pedido.urgente { box-shadow: inset 0 0 0 2px var(--fogo); }
 .rota { display: flex; align-items: center; gap: 8px; font-size: 15px; } .rota > span:not(.avatar) { flex: 1; padding-left: 4px; } .rota svg { width: 22px; fill: none; stroke: var(--suave); stroke-width: 1.8; stroke-linecap: round; }
 .pedido h3 { font-size: 19px; } .pedido > p:not(.alerta) { color: var(--suave); } .info { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 15px; } .info b { color: var(--tinta); }

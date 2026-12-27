@@ -2,8 +2,8 @@
 import {
   S, html, icone, avatar, prazo, nome, pessoa, projeto, etapasDe, cartoesDe, pronto, progresso, inicioDa, dataImpossivel,
   eventosDe, choques, hoje, somar, formatar, segunda, paraData, minutos, perto, faz,
-} from './base.js';
-import { arvore, mata } from './arvores.js';
+} from './base.js?v=0e70cad5e3';
+import { arvore, mata } from './arvores.js?v=0e70cad5e3';
 
 export const ETIQUETAS = { design: 'Design', front: 'Front', back: 'Back', conteudo: 'Conteúdo', erro: 'Erro' };
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
@@ -240,6 +240,9 @@ export function disponibilidade(pessoas, data, inicio, fim, ignorar) {
 }
 
 // ---------- pedidos ----------
+// Resolvido: ninguém precisa fazer mais nada no pedido.
+const resolvido = (p) => !['aberto', 'aceito'].includes(p.status) || (p.tipo === 'reuniao' && p.status === 'aceito');
+const possoApagar = (p) => resolvido(p) && (S.eu === S.dono || p.de === S.eu || p.para === S.eu);
 const SITUACAO = { aberto: 'Esperando resposta', aceito: 'Aceito', recusado: 'Recusado', concluido: 'Concluído', cancelado: 'Cancelado' };
 export function pedido(p) {
   const minha = p.status === 'aberto' && p.vez === S.eu;
@@ -257,16 +260,18 @@ export function pedido(p) {
       ${p.status === 'aberto' && p.de === S.eu && !minha && b('cancelado', 'Cancelar pedido')}
       ${p.status === 'aceito' && !reuniao && p.para === S.eu && b('concluido', 'Marcar como concluído', true)}
       ${p.cartao && html`<button class="botao" data-a="abrirCartao" data-id="${p.cartao}">Ver cartão</button>`}
-      ${p.evento && html`<button class="botao" data-a="abrirEvento" data-id="${p.evento}">Ver no calendário</button>`}</div></article>`;
+      ${p.evento && html`<button class="botao" data-a="abrirEvento" data-id="${p.evento}">Ver no calendário</button>`}
+      ${possoApagar(p) && html`<button class="botao" data-a="apagarPedidos" data-ids="${p.id}">Apagar</button>`}</div></article>`;
 }
 export function telaPedidos(f) {
   const quem = { mim: (p) => p.para === S.eu || p.vez === S.eu, eu: (p) => p.de === S.eu, todos: () => true }[f.quem];
   const lista = S.pedidos.filter((p) => quem(p) && (f.tipo === 'tudo' || p.tipo === f.tipo));
-  const abertos = lista.filter((p) => ['aberto', 'aceito'].includes(p.status) && !(p.tipo === 'reuniao' && p.status === 'aceito')).sort((a, b) => b.urgente - a.urgente || b.id - a.id);
+  const abertos = lista.filter((p) => !resolvido(p)).sort((a, b) => b.urgente - a.urgente || b.id - a.id);
   const fim = lista.filter((p) => !abertos.includes(p));
+  const apagaveis = fim.filter(possoApagar);
   const troca = (chave, ops, rotulo) => html`<div class="troca" role="group" aria-label="${rotulo}">${ops.map(([k, t]) => html`<button data-a="filtrarPedidos" data-chave="${chave}" data-v="${k}" aria-pressed="${f[chave] === k}">${t}</button>`)}</div>`;
   return html`<header class="titulo"><div><h1>Pedidos</h1><p>Quem pediu, quem vai fazer e em que pé está.</p></div><div class="par"><button class="botao" data-a="pedirTarefa">Pedir tarefa</button><button class="botao" data-a="pedirReuniao">Pedir reunião</button></div></header>
     <div class="ferramentas">${troca('quem', [['mim', 'Para mim'], ['eu', 'Que eu fiz'], ['todos', 'Do time']], 'De quem')}${troca('tipo', [['tudo', 'Tudo'], ['tarefa', 'Tarefas'], ['reuniao', 'Reuniões']], 'Tipo')}</div>
     ${abertos.length ? html`<div class="grade pedidos">${abertos.map(pedido)}</div>` : html`<p class="vazio">Nenhum pedido em aberto aqui.</p>`}
-    ${fim.length > 0 && html`<h2>Resolvidos</h2><div class="grade pedidos passados">${fim.map(pedido)}</div>`}`;
+    ${fim.length > 0 && html`<div class="cabeca resolvidos"><h2>Resolvidos</h2>${apagaveis.length > 0 && html`<button class="botao" data-a="apagarPedidos" data-ids="${apagaveis.map((p) => p.id).join(',')}">Apagar resolvidos</button>`}</div><div class="grade pedidos passados">${fim.map(pedido)}</div>`}`;
 }

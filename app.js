@@ -1,8 +1,8 @@
 // Liga tudo: rotas, cliques, formulários, arrastar cartões e tempo real.
-import { S, html, chamar, carregar, limparDados, nome, projeto, hoje, somar, horarioLivre, minutos, relogio, paraData, paraTexto } from './base.js';
-import { naNuvem, escutarNuvem } from './nuvem.js';
-import * as T from './telas.js';
-import * as D from './dialogos.js';
+import { S, html, chamar, carregar, limparDados, nome, projeto, hoje, somar, horarioLivre, minutos, relogio, paraData, paraTexto } from './base.js?v=0e70cad5e3';
+import { naNuvem, escutarNuvem } from './nuvem.js?v=0e70cad5e3';
+import * as T from './telas.js?v=0e70cad5e3';
+import * as D from './dialogos.js?v=0e70cad5e3';
 
 const app = document.getElementById('app');
 const avisos = document.getElementById('avisos');
@@ -188,6 +188,11 @@ const acoes = {
   pedirReuniao: () => D.janelaPedido('reuniao', { projeto: rota().pagina === 'projeto' ? rota().id : null }),
   remarcar: (el) => D.janelaRemarcar(achar('pedidos', num(el))),
   responder: (el) => fazer('pedido.responder', { id: num(el), resposta: el.dataset.r }),
+  apagarPedidos: (el) => {
+    const ids = el.dataset.ids.split(',').map(Number);
+    const um = ids.length === 1;
+    D.confirmar(um ? 'Apagar este pedido?' : `Apagar ${ids.length} pedidos resolvidos?`, `${um ? 'Ele some' : 'Eles somem'} para todos os envolvidos. Cartões e reuniões criados a partir ${um ? 'dele' : 'deles'} continuam. Não dá para desfazer.`, 'Apagar', async () => { await fazer('pedido.apagar', { ids }); avisar(um ? 'Pedido apagado.' : 'Pedidos resolvidos apagados.'); });
+  },
   filtrarPedidos: (el) => { filtro[el.dataset.chave] = el.dataset.v; desenhar(); },
 };
 
@@ -311,6 +316,27 @@ document.addEventListener('drop', async (e) => {
 });
 document.addEventListener('dragend', () => { if (arrastando) { soltar(arrastando); desenhar(); } });
 function soltar(c) { c.classList.remove('arrastado'); arrastando = null; }
+
+// ---------- versão nova ----------
+// O navegador guarda o site por alguns minutos. Aqui ele pergunta se há versão nova e se atualiza,
+// mas nunca no meio de uma digitação ou com uma janela aberta.
+const VERSAO = document.querySelector('meta[name=versao]').content;
+async function verVersao() {
+  if (VERSAO === 'local' || document.visibilityState !== 'visible') return;
+  try {
+    const r = await fetch('versao.txt', { cache: 'no-store' });
+    const nova = r.ok && (await r.text()).trim();
+    if (!/^[0-9a-f]{10}$/.test(nova || '') || nova === VERSAO) return;
+    if (document.getElementById('dialogo').open || [...document.querySelectorAll('#app input')].some((i) => i.value)) return;
+    // Tenta uma vez por versão, para nunca ficar recarregando sem parar.
+    if (sessionStorage.getItem('woods-versao') === nova) return;
+    sessionStorage.setItem('woods-versao', nova);
+    location.replace(`${location.pathname}?v=${nova}${location.hash}`);
+  } catch {}
+}
+document.addEventListener('visibilitychange', verVersao);
+setInterval(verVersao, 60e3);
+verVersao();
 
 // ---------- início ----------
 try {
