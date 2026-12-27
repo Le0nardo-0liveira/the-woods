@@ -219,8 +219,14 @@ function semana(c, seg) {
 }
 const agora = (lado) => { const d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return m > INICIO_DIA && m < FIM_DIA && html`<i class="agora" style="${lado}:${pct(m)}%"></i>`; };
 
+// No celular: pessoas lado a lado e o dia descendo, para caber todo mundo sem rolar para o lado.
+function equipeEmPe(data) {
+  return html`<div class="rolagem em-pe" data-rola="em-pe"><div class="semana time" style="--n:${S.pessoas.length}"><div class="cab"></div>${S.pessoas.map((p) => html`<div class="cab">${avatar(p.id)}<span>${nome(p.id)}</span></div>`)}
+    <div class="horas" aria-hidden="true">${HORAS.map((h) => html`<span>${h}h</span>`)}</div>
+    ${S.pessoas.map((p) => html`<div class="coluna" data-novo="${data}" data-pessoa="${p.id}" data-eixo="y">${emColunas(eventosDe(p.id, data)).map(({ e, col, n }) => { const f = faixa(e.inicio, e.fim); return html`<button class="bloco ${e.urgente ? 'urgente' : `c${p.cor}`} ${minutos(e.fim) - minutos(e.inicio) < 60 && 'curto'}" style="top:${f.a}%;height:${f.t}%;left:${(col / n) * 100}%;width:${100 / n}%" data-a="abrirEvento" data-id="${e.id}" title="${e.titulo}, ${e.inicio} a ${e.fim}"><b>${e.titulo}</b><small>${e.inicio}</small></button>`; })}${data === hoje() && agora('top')}</div>`)}</div></div>`;
+}
 function equipe(data) {
-  return html`<div class="rolagem" data-rola="equipe"><div class="equipe"><div class="regua" aria-hidden="true"><span></span><div>${HORAS.map((h) => html`<span>${h}h</span>`)}</div></div>
+  return html`${equipeEmPe(data)}<div class="rolagem deitado" data-rola="equipe"><div class="equipe"><div class="regua" aria-hidden="true"><span></span><div>${HORAS.map((h) => html`<span>${h}h</span>`)}</div></div>
     ${S.pessoas.map((p) => { const evs = eventosDe(p.id, data); return html`<div class="raia"><div class="quem-e">${avatar(p.id)}<span><b>${nome(p.id)}</b><small>${evs.length ? plural(evs.length, 'reunião', 'reuniões') : 'Dia livre'}</small></span></div>
       <div class="linha-tempo" data-novo="${data}" data-pessoa="${p.id}">${emColunas(evs).map(({ e, col, n }) => { const f = faixa(e.inicio, e.fim); return html`<button class="bloco ${e.urgente ? 'urgente' : `c${p.cor}`}" style="left:${f.a}%;width:${f.t}%;top:${10 + (col / n) * 80}%;height:${80 / n}%" data-a="abrirEvento" data-id="${e.id}" title="${e.titulo}, ${e.inicio} a ${e.fim}"><b>${e.titulo}</b><small>${e.inicio} a ${e.fim}</small></button>`; })}${data === hoje() && agora('left')}</div></div>`; })}</div></div>
     <p class="nota">Clique em um espaço livre para marcar uma reunião com a pessoa naquele horário.</p>`;

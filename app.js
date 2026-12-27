@@ -194,7 +194,7 @@ document.addEventListener('click', async (e) => {
   const vago = e.target.closest('[data-novo]');
   if (vago) {
     const r = vago.getBoundingClientRect();
-    const parte = vago.dataset.pessoa ? (e.clientX - r.left) / r.width : (e.clientY - r.top) / r.height;
+    const parte = vago.dataset.pessoa && !vago.dataset.eixo ? (e.clientX - r.left) / r.width : (e.clientY - r.top) / r.height;
     const m = Math.min(Math.floor((T.INICIO_DIA + parte * (T.FIM_DIA - T.INICIO_DIA)) / 30) * 30, T.FIM_DIA - 60);
     const p = Number(vago.dataset.pessoa);
     D.janelaReuniao({ data: vago.dataset.novo, inicio: relogio(m), fim: relogio(m + 60), pessoas: [...new Set([S.eu, p || S.eu])] });
