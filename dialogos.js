@@ -1,0 +1,181 @@
+// Janelas: criar e editar projeto, etapa, cartão, reunião e pedido.
+import { S, html, icone, avatar, nome, pessoa, projeto, etapasDe, hoje, somar, formatar, minutos, relogio, choques, faz } from './base.js';
+import { ESPECIES, arvore } from './arvores.js';
+import { ETIQUETAS, disponibilidade } from './telas.js';
+
+const dlg = document.getElementById('dialogo');
+let refazer = null; // redesenha a janela aberta quando os dados mudam
+
+export function abrir(conteudo, aoMudar = null) {
+  refazer = aoMudar;
+  dlg.innerHTML = conteudo;
+  if (!dlg.open) dlg.showModal();
+}
+export const fechar = () => dlg.open && dlg.close();
+// O aviso de fechamento chega atrasado: se outra janela já abriu, não apaga o conteúdo dela.
+dlg.addEventListener('close', () => { if (!dlg.open) { refazer = null; dlg.innerHTML = ''; } });
+// Clique fora fecha, mas só se o clique também começou fora (não ao selecionar texto).
+let comecouFora = false;
+dlg.addEventListener('pointerdown', (e) => { comecouFora = e.target === dlg; });
+dlg.addEventListener('click', (e) => { if (e.target === dlg && comecouFora) fechar(); });
+
+export function atualizar(forcar) {
+  if (!dlg.open || !refazer) return;
+  const foco = document.activeElement;
+  if (!forcar && dlg.contains(foco) && foco.matches('input, textarea, select')) return;
+  const c = refazer();
+  if (!c) return fechar();
+  const id = foco?.id, rola = dlg.scrollTop;
+  dlg.innerHTML = c;
+  dlg.scrollTop = rola;
+  if (id) document.getElementById(id)?.focus();
+}
+
+// ---------- peças ----------
+const opcoes = (lista, atual) => lista.map(([v, t]) => html`<option value="${v}" ${String(v) === String(atual ?? '') && 'selected'}>${t}</option>`);
+const selPessoa = (atual, vazio = 'Sem responsável', filtro = () => true) => html`${vazio && html`<option value="">${vazio}</option>`}${opcoes(S.pessoas.filter(filtro).map((p) => [p.id, p.id === S.eu ? `${p.nome} (você)` : p.nome]), atual)}`;
+const selProjeto = (atual) => html`<option value="">Nenhum</option>${opcoes(S.projetos.filter((p) => !p.arquivado || p.id === atual).map((p) => [p.id, p.nome]), atual)}`;
+const topo = (t) => html`<header><h2 id="dlg-titulo">${t}</h2><button type="button" class="so-icone" data-a="fechar" aria-label="Fechar">${icone('fechar')}</button></header>`;
+const base = (t, f, attrs, corpo, botao, extra = '') => html`<form class="janela" data-f="${f}" ${attrs}>${topo(t)}${corpo}<p class="erro" role="alert"></p><footer>${extra}<span class="cresce"></span><button type="button" class="botao" data-a="fechar">Cancelar</button><button class="botao forte">${botao}</button></footer></form>`;
+const horas = (d) => html`<div class="tres"><label>Dia<input type="date" name="data" value="${d.data}" required></label><label>Início<input type="time" name="inicio" value="${d.inicio}" step="300" required></label><label>Fim<input type="time" name="fim" value="${d.fim}" step="300" required></label></div>`;
+const proximaHora = () => {
+  const m = (new Date().getHours() + 1) * 60;
+  return m > 1080 || m < 480 ? { data: m > 1080 ? somar(hoje(), 1) : hoje(), inicio: '09:00', fim: '10:00' } : { data: hoje(), inicio: relogio(m), fim: relogio(m + 60) };
+};
+
+export const menuCriar = () => abrir(html`<div class="janela menor">${topo('Criar')}<div class="menu">
+  ${[['pedirTarefa', 'Pedir tarefa', 'Peça algo a alguém do time'], ['pedirReuniao', 'Pedir reunião', 'A pessoa aceita ou propõe outro horário'], ['novaReuniao', 'Marcar reunião', 'Entra direto na agenda de todos'], ['novoProjeto', 'Novo projeto', 'Pasta com entregas e quadro']].map(([a, t, s]) => html`<button data-a="${a}"><b>${t}</b><small>${s}</small></button>`)}</div></div>`);
+
+// ---------- projeto ----------
+export function janelaProjeto(p) {
+  const especie = p?.especie ?? Object.keys(ESPECIES)[S.projetos.length % 3];
+  abrir(base(p ? 'Editar projeto' : 'Novo projeto', 'projeto', html`data-id="${p?.id}"`, html`
+    <label>Nome<input name="nome" value="${p?.nome}" required maxlength="80" autofocus placeholder="Site de contabilidade"></label>
+    <label>Cliente<input name="cliente" value="${p?.cliente}" maxlength="80" placeholder="Opcional"></label>
+    <fieldset class="especies"><legend>Árvore do projeto</legend>${Object.entries(ESPECIES).map(([k, t]) => html`<label><input type="radio" name="especie" value="${k}" ${k === especie && 'checked'}>${arvore(k, 1)}${t}</label>`)}</fieldset>
+    ${!p && html`<label>Começar com<select name="modelo"><option value="site">Etapas de site: Design, Front, Back, Publicação</option><option value="">Sem etapas</option></select></label>`}`,
+  p ? 'Salvar' : 'Criar projeto', p && html`<button type="button" class="botao" data-a="arquivar" data-id="${p.id}" data-v="${p.arquivado ? '' : 1}">${p.arquivado ? 'Desarquivar' : 'Arquivar'}</button>`));
+}
+
+export function janelaEtapa(idProjeto, e) {
+  const outras = etapasDe(idProjeto).filter((x) => x.id !== e?.id);
+  abrir(base(e ? `Etapa ${e.nome}` : 'Nova etapa', 'etapa', html`data-id="${e?.id}" data-projeto="${idProjeto}"`, html`
+    <label>Nome<input name="nome" value="${e?.nome}" required maxlength="60" placeholder="Front"></label>
+    <div class="dois"><label>Quem faz<select name="dono">${selPessoa(e?.dono)}</select></label><label>Entrega<input type="date" name="entrega" value="${e?.entrega}"></label></div>
+    <label>Só começa depois de<select name="depende"><option value="">Nenhuma, pode começar já</option>${opcoes(outras.map((x) => [x.id, x.entrega ? `${x.nome} (${formatar(x.entrega)})` : x.nome]), e ? e.depende : outras.at(-1)?.id)}</select></label>`,
+  e ? 'Salvar' : 'Criar etapa', e && html`<button type="button" class="botao perigo" data-a="excluirEtapa" data-id="${e.id}">Excluir</button>`));
+}
+
+export const janelaLista = (l) => abrir(base('Editar lista', 'lista', html`data-id="${l.id}"`, html`<label>Nome<input name="nome" value="${l.nome}" required maxlength="40"></label>${l.final ? html`<p class="nota">Cartões nesta lista contam como prontos e fazem a árvore crescer.</p>` : ''}`, 'Salvar', !l.final && html`<button type="button" class="botao perigo" data-a="excluirLista" data-id="${l.id}">Excluir</button>`));
+
+// ---------- cartão ----------
+export function janelaCartao(id) {
+  const desenhar = () => {
+    const c = S.cartoes.find((x) => x.id === id);
+    if (!c) return null;
+    const itens = S.itens.filter((i) => i.cartao === id), falas = S.comentarios.filter((x) => x.cartao === id), ped = S.pedidos.find((p) => p.cartao === id);
+    const campo = (n) => html`id="cc-${n}" data-c="campoCartao" data-id="${id}" name="${n}"`;
+    return html`<div class="janela larga">${topo(projeto(c.projeto).nome)}
+      <label><span class="so-leitor">Título</span><textarea class="titulo-cartao" rows="1" ${campo('titulo')} maxlength="200">${c.titulo}</textarea></label>
+      ${ped && html`<p class="nota">Pedido de ${nome(ped.de)} para ${nome(ped.para)}, ${faz(ped.criado)}.</p>`}
+      <div class="quatro"><label>Quem faz<select ${campo('dono')}>${selPessoa(c.dono)}</select></label><label>Entrega<input type="date" ${campo('entrega')} value="${c.entrega}"></label>
+        <label>Lista<select id="cc-lista" data-c="moverCartao" data-id="${id}">${opcoes(S.listas.filter((l) => l.projeto === c.projeto).map((l) => [l.id, l.nome]), c.lista)}</select></label>
+        <label>Tipo<select ${campo('etiqueta')}><option value="">Nenhum</option>${opcoes(Object.entries(ETIQUETAS), c.etiqueta)}</select></label></div>
+      <label>Descrição<textarea rows="3" ${campo('descricao')} maxlength="5000" placeholder="Detalhes, links, combinados…">${c.descricao}</textarea></label>
+      <h3>Passos${itens.length > 0 && html` <small>${itens.filter((i) => i.feito).length} de ${itens.length}</small>`}</h3>
+      <ul class="passos">${itens.map((i) => html`<li><label><input type="checkbox" id="it${i.id}" data-c="marcarItem" data-id="${i.id}" ${i.feito && 'checked'}><span>${i.texto}</span></label><button class="so-icone" data-a="excluirItem" data-id="${i.id}" aria-label="Excluir passo: ${i.texto}">${icone('fechar')}</button></li>`)}</ul>
+      <form data-f="novoItem" data-cartao="${id}"><label class="so-leitor" for="ni">Novo passo</label><input id="ni" name="texto" maxlength="200" placeholder="Adicionar passo" autocomplete="off"></form>
+      <h3>Conversa</h3><ul class="falas">${falas.map((f) => html`<li>${avatar(f.pessoa)}<div><b>${nome(f.pessoa)}</b> <small>${faz(f.quando)}</small><p>${f.texto}</p></div></li>`)}</ul>
+      <form class="falar" data-f="comentar" data-cartao="${id}"><label class="so-leitor" for="nf">Comentar</label><input id="nf" name="texto" maxlength="2000" placeholder="Escreva um comentário" autocomplete="off"><button class="botao">Enviar</button></form>
+      <p class="erro" role="alert"></p><footer><button class="botao perigo" data-a="excluirCartao" data-id="${id}">Excluir cartão</button></footer></div>`;
+  };
+  const c = desenhar();
+  if (c) abrir(c, desenhar);
+}
+
+// ---------- reunião ----------
+export function janelaReuniao(e = {}) {
+  const novo = !e.id;
+  const d = { ...proximaHora(), ...e };
+  const marcadas = new Set(e.pessoas ?? [S.eu]);
+  const pode = novo || e.criado_por === S.eu || e.pessoas.includes(S.eu);
+  if (!pode) {
+    return abrir(html`<div class="janela">${topo(e.titulo)}<p><b>${formatar(e.data, { weekday: 'long', day: 'numeric', month: 'long' })}, ${e.inicio} a ${e.fim}</b></p>
+      ${e.projeto && html`<p>Projeto: ${projeto(e.projeto).nome}</p>`}<ul class="presentes">${e.pessoas.map((p) => html`<li>${avatar(p)}${nome(p)}</li>`)}</ul><p class="nota">Só quem participa pode alterar.</p></div>`);
+  }
+  abrir(base(novo ? 'Marcar reunião' : 'Reunião', 'reuniao', html`data-id="${e.id}" data-agenda="1"`, html`
+    <label>Assunto<input name="titulo" value="${e.titulo}" required maxlength="120"></label>
+    ${horas(d)}
+    <fieldset class="escolher"><legend>Quem precisa participar</legend>${S.pessoas.map((p) => html`<label><input type="checkbox" name="pessoas" value="${p.id}" ${marcadas.has(p.id) && 'checked'}>${avatar(p.id, 'p')}${nome(p.id)}</label>`)}</fieldset>
+    <div id="agenda-form"></div>
+    <label>Projeto<select name="projeto">${selProjeto(e.projeto)}</select></label>`,
+  novo ? 'Marcar' : 'Salvar', !novo && html`<button type="button" class="botao perigo" data-a="excluirEvento" data-id="${e.id}">Cancelar reunião</button>`));
+  verAgenda();
+}
+
+// ---------- pedidos ----------
+export function janelaPedido(tipo, d = {}) {
+  const reuniao = tipo === 'reuniao';
+  abrir(base(reuniao ? 'Pedir reunião' : 'Pedir tarefa', 'pedido', html`data-tipo="${tipo}" ${reuniao && html`data-agenda="1"`}`, html`
+    <label>${reuniao ? 'Com quem' : 'Para quem'}<select name="para" required>${selPessoa(d.para, 'Escolha', (p) => p.id !== S.eu)}</select></label>
+    <label>${reuniao ? 'Assunto' : 'O que precisa ser feito'}<input name="titulo" required maxlength="120" placeholder="${reuniao ? '' : 'Imagem para a página inicial'}"></label>
+    ${reuniao ? html`${horas({ ...proximaHora(), ...d })}<div id="agenda-form"></div>` : html`<div class="dois"><label>Para quando<input type="date" name="data" min="${hoje()}"></label><label>Projeto<select name="projeto">${selProjeto(d.projeto)}</select></label></div>`}
+    <label>Detalhes<textarea name="detalhes" rows="3" maxlength="2000" placeholder="Opcional"></textarea></label>
+    ${reuniao && html`<label>Projeto<select name="projeto">${selProjeto(d.projeto)}</select></label>`}
+    <label class="chave"><input type="checkbox" name="urgente" value="1"><span>Urgente</span></label>
+    ${!reuniao && html`<p class="nota">Com um projeto escolhido, o pedido aceito vira um cartão no quadro.</p>`}`, 'Enviar pedido'));
+  verAgenda();
+}
+export function janelaRemarcar(p) {
+  abrir(base('Propor outro horário', 'remarcar', html`data-id="${p.id}" data-agenda="1" data-pessoas="${p.de},${p.para}"`, html`<p><b>${p.titulo}</b></p>${horas(p)}<div id="agenda-form"></div>`, 'Propor'));
+  verAgenda();
+}
+
+// Quem participa e quando, lido do formulário aberto.
+export function lerAgenda() {
+  const f = dlg.querySelector('form[data-agenda]');
+  if (!f) return null;
+  const v = new FormData(f);
+  const pessoas = f.dataset.pessoas ? f.dataset.pessoas.split(',').map(Number)
+    : v.has('para') ? [S.eu, Number(v.get('para'))].filter(Boolean) : v.getAll('pessoas').map(Number);
+  return { f, pessoas, data: v.get('data'), inicio: v.get('inicio'), fim: v.get('fim'), ignorar: Number(f.dataset.id) || undefined };
+}
+export function verAgenda() {
+  const a = lerAgenda();
+  if (!a) return;
+  const ignorar = a.f.dataset.f === 'reuniao' ? a.ignorar : undefined;
+  const c = choques(a.pessoas, a.data, a.inicio, a.fim, ignorar);
+  document.getElementById('agenda-form').innerHTML = html`${disponibilidade(a.pessoas, a.data, a.inicio, a.fim, ignorar)}
+    ${a.data && a.pessoas.length > 0 && html`<div class="veredito ${c.length ? 'choque' : 'ok'}" role="status"><span>${!(a.inicio < a.fim) ? 'O fim precisa ser depois do início.' : c.length ? c.map(({ p, evento }) => `${nome(p)} já tem ${evento.titulo} (${evento.inicio} a ${evento.fim}).`).join(' ') : a.pessoas.length > 1 ? 'Todos livres neste horário.' : 'Horário livre.'}</span>
+    <button type="button" class="link" data-a="sugerir">Achar horário livre</button></div>`}`;
+}
+export const duracao = (a) => (a.inicio < a.fim ? minutos(a.fim) - minutos(a.inicio) : 60);
+
+export const janelaPerfil = () => abrir(base('Seu perfil', 'perfil', '', html`<label>Nome<input name="nome" value="${pessoa(S.eu).nome}" required maxlength="40"></label><label>O que você faz no time<input name="funcao" value="${pessoa(S.eu).funcao}" maxlength="40"></label>`, 'Salvar',
+  html`<button type="button" class="botao" data-a="trocarSenha">Trocar senha</button>${S.eu === S.dono && html`<button type="button" class="botao" data-a="acessos">Acessos do time</button>`}`));
+export const janelaSenha = () => abrir(base('Trocar senha', 'senha', '', html`<label>Senha atual<input name="atual" type="password" required maxlength="200" autocomplete="current-password"></label><label>Senha nova<input name="senha" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label><p class="nota">Seus outros aparelhos vão pedir a senha nova.</p>`, 'Trocar'));
+export const janelaAcessos = () => abrir(html`<div class="janela">${topo('Acessos do time')}${S.codigo && html`<label>Código da equipe<input readonly value="${S.codigo}"></label><p class="nota">Mande o endereço do site e este código para quem vai entrar no time.</p>`}<p class="nota">Para quem esqueceu a senha: gere um link e mande só para a pessoa. Vale por 24 horas, uma vez.</p><ul class="linhas">${S.pessoas.filter((p) => p.id !== S.eu).map((p) => html`<li><div>${avatar(p.id)}<span class="cresce"><b>${p.nome}</b><small>${p.funcao}</small></span><button class="botao" data-a="linkSenha" data-id="${p.id}">Gerar link</button></div></li>`)}</ul>${S.pessoas.length < 2 && html`<p class="vazio">Só você tem conta até agora.</p>`}<p class="erro" role="alert"></p></div>`);
+export const janelaLink = (p, link) => abrir(html`<div class="janela">${topo(`Link para ${p.nome}`)}<label>Mande só para essa pessoa<input id="link" readonly value="${link}"></label><footer><button class="botao forte" data-a="copiarLink">Copiar link</button></footer></div>`);
+
+export function confirmar(titulo, texto, botao, acao) {
+  abrir(html`<form class="janela menor" data-f="confirmar">${topo(titulo)}<p>${texto}</p><p class="erro" role="alert"></p><footer><span class="cresce"></span><button type="button" class="botao" data-a="fechar">Voltar</button><button class="botao forte perigo">${botao}</button></footer></form>`);
+  dlg.querySelector('form').acao = acao;
+}
+
+// ---------- busca ----------
+export function janelaBusca() {
+  abrir(html`<div class="janela busca"><h2 id="dlg-titulo" class="so-leitor">Buscar</h2><label class="so-leitor" for="q">Buscar</label><input id="q" type="search" data-i="buscar" placeholder="Buscar projeto, cartão, reunião ou pedido" autocomplete="off"><ul class="linhas" id="achados"></ul></div>`);
+  buscar('');
+}
+const simples = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+export function buscar(q) {
+  const t = simples(q.trim());
+  const acha = (s) => simples(s).includes(t);
+  const r = [
+    ...S.projetos.filter((p) => acha(`${p.nome} ${p.cliente}`)).map((p) => html`<li><a href="#/projeto/${p.id}" data-a="irFechando"><span class="cresce"><b>${p.nome}</b><small>Projeto</small></span></a></li>`),
+    ...(t ? S.cartoes.filter((c) => acha(`${c.titulo} ${c.descricao}`)).map((c) => html`<li><button data-a="abrirCartao" data-id="${c.id}"><span class="cresce"><b>${c.titulo}</b><small>Cartão em ${projeto(c.projeto).nome}</small></span></button></li>`) : []),
+    ...(t ? S.eventos.filter((e) => acha(e.titulo)).map((e) => html`<li><button data-a="abrirEvento" data-id="${e.id}"><span class="cresce"><b>${e.titulo}</b><small>Reunião, ${formatar(e.data)} às ${e.inicio}</small></span></button></li>`) : []),
+    ...(t ? S.pedidos.filter((p) => acha(p.titulo)).map((p) => html`<li><a href="#/pedidos" data-a="verPedido"><span class="cresce"><b>${p.titulo}</b><small>Pedido de ${nome(p.de)} para ${nome(p.para)}</small></span></a></li>`) : []),
+  ].slice(0, 12);
+  document.getElementById('achados').innerHTML = r.length ? r.join('') : html`<li class="vazio">Nada encontrado para “${q}”.</li>`;
+}
