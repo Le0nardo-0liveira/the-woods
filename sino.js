@@ -1,5 +1,5 @@
 // Liga e desliga os avisos neste aparelho.
-import { S, chamar } from './base.js?v=e75e9cde39';
+import { S, chamar } from './base.js?v=5b10658a6e';
 
 const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -28,11 +28,20 @@ export async function ligarAvisos() {
   if ((await Notification.requestPermission()) !== 'granted') throw new Error('Sem a permissão do aparelho, os avisos não chegam.');
   await navigator.serviceWorker.register(new URL('./vigia.js', import.meta.url), { scope: new URL('./', import.meta.url), updateViaCache: 'none' });
   const r = await navigator.serviceWorker.ready;
-  await (await r.pushManager.getSubscription())?.unsubscribe();
-  try { await guardar(await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: deB64(S.avisos.chave) })); } catch (e) {
-    await (await r.pushManager.getSubscription())?.unsubscribe();
-    throw e.name === 'AbortError' || e.name === 'NotAllowedError' ? new Error('O navegador não conseguiu ligar os avisos. Tente de novo.') : e;
+  // Quem já está registrado continua com o mesmo registro: desfazer e refazer em seguida pode calar o iPhone.
+  let i = await r.pushManager.getSubscription();
+  const chave = deB64(S.avisos.chave), dela = new Uint8Array(i?.options?.applicationServerKey ?? []);
+  if (i && (dela.length !== chave.length || dela.some((x, n) => x !== chave[n]))) { await desligarAvisos(); i = null; }
+  const jaEstava = i && S.avisos.aparelhos.includes(i.endpoint);
+  if (jaEstava) atual = i.endpoint;
+  else {
+    try { await guardar(i ?? await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chave })); } catch (e) {
+      await (await r.pushManager.getSubscription())?.unsubscribe();
+      throw e.name === 'AbortError' || e.name === 'NotAllowedError' ? new Error('O navegador não conseguiu ligar os avisos. Tente de novo.') : e;
+    }
   }
+  // Mostrada pelo próprio aparelho, sem internet: se não aparecer, o bloqueio está nos ajustes do aparelho.
+  await r.showNotification('Avisos ligados', { body: 'Este aparelho vai receber os avisos do The Woods.', icon: 'icone192.png', badge: 'selo.png', lang: 'pt-BR', tag: 'ligado', data: { rota: '#/hoje' } });
 }
 // Também roda ao sair da conta: o próximo a usar o aparelho não recebe avisos de outra pessoa.
 export async function desligarAvisos(contar = true) {
