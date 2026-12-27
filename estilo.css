@@ -83,7 +83,7 @@ input[type=checkbox], input[type=radio] { width: 20px; height: 20px; margin: 0; 
 .marca svg { width: 32px; } .marca path { fill: var(--broto); } .marca path + path { fill: #4b9464; }
 .lado nav { position: relative; display: grid; gap: 2px; }
 .lado nav a { position: relative; } .lado nav [data-ativa], .lado nav [data-ativa]:hover { background: none; }
-.gotas { position: absolute; inset: 0; pointer-events: none; } .gotas i { position: absolute; border-radius: 12px; background: #3a3a3d; } .gotas i + i { opacity: 0; border-radius: 99px; } .gotas.fluindo { filter: url(#gosma); }
+.gotas { position: absolute; inset: 0; pointer-events: none; } .gotas i { position: absolute; border-radius: 12px; background: #3a3a3d; }
 .lado a:not(.marca) { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 4px 12px; border-radius: 12px; text-decoration: none; font-weight: 600; }
 .lado a:not(.marca):hover, .eu button:hover { background: #ffffff14; }
 .lado [aria-current] { background: #ffffff1f; }

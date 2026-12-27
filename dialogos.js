@@ -1,7 +1,7 @@
 // Janelas: criar e editar projeto, etapa, cartão, reunião e pedido.
-import { S, html, icone, avatar, nome, pessoa, projeto, etapasDe, hoje, somar, formatar, minutos, relogio, choques, faz } from './base.js?v=4d2feff994';
-import { ESPECIES, arvore } from './arvores.js?v=4d2feff994';
-import { ETIQUETAS, disponibilidade } from './telas.js?v=4d2feff994';
+import { S, html, icone, avatar, nome, pessoa, projeto, etapasDe, hoje, somar, formatar, minutos, relogio, choques, faz } from './base.js?v=8b543fc05c';
+import { ESPECIES, arvore } from './arvores.js?v=8b543fc05c';
+import { ETIQUETAS, disponibilidade } from './telas.js?v=8b543fc05c';
 
 const dlg = document.getElementById('dialogo');
 let refazer = null; // redesenha a janela aberta quando os dados mudam

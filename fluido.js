@@ -1,5 +1,4 @@
-// Menu que flui: ao trocar de aba, a marca corre até a aba nova. No menu de baixo do celular, ela também solta uma gota.
-// Lá são duas formas simples, a cabeça e a gota. O filtro #gosma (index.html) junta as bordas quando elas se tocam.
+// Menu que flui: ao trocar de aba ou de filtro, a marca corre até o lugar novo.
 const calmo = matchMedia('(prefers-reduced-motion: reduce)');
 const caixa = (el) => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
 const estilo = (c) => ({ left: `${c.x}px`, top: `${c.y}px`, width: `${c.w}px`, height: `${c.h}px` });
@@ -43,51 +42,33 @@ function fluirTrocas(antes) {
   }
 }
 
-// Menu lateral e filtros: só a marca desliza, sem gota. Devolve a promessa do fim.
-function deslizar(cabeca, partida, fim) {
-  cabeca.animate([estilo(partida), estilo(fim)], { duration: 340, easing: 'cubic-bezier(.34, 1.28, .5, 1)' });
-  cabeca.animate([{}, { backgroundColor: VERDE, offset: 0.2 }, { backgroundColor: VERDE, offset: 0.6 }, {}], { duration: 460 });
+// A marca desliza de um lugar para o outro. Devolve a promessa do fim.
+function deslizar(cabeca, partida, fim, { tempo = 340, verde = true } = {}) {
+  cabeca.animate([estilo(partida), estilo(fim)], { duration: tempo, easing: 'cubic-bezier(.34, 1.28, .5, 1)' });
+  if (verde) cabeca.animate([{}, { backgroundColor: VERDE, offset: 0.2 }, { backgroundColor: VERDE, offset: 0.6 }, {}], { duration: 460 });
   return Promise.all(cabeca.getAnimations().map((a) => a.finished)).catch(() => {});
-}
-
-// Menu de baixo do celular: a marca corre e solta uma gota, que se funde na aba nova.
-function pingar(gotas, partida, velha, fim) {
-  const [cabeca, gota] = gotas.children;
-  // A gota: sai do tamanho da marca antiga, vira um círculo na aba antiga e corre para dentro da nova.
-  const d = Math.min(velha.h, fim.h) * 0.82;
-  const bola = (cx, cy, t) => ({ x: cx - t / 2, y: cy - t / 2, w: t, h: t });
-  const centro = (c) => [c.x + c.w / 2, c.y + c.h / 2];
-  const borda = [fim.x + (fim.x > velha.x ? d / 2 : fim.w - d / 2), centro(fim)[1]];
-
-  gotas.classList.add('fluindo');
-  cabeca.animate([estilo(partida), estilo(fim)], { duration: 460, easing: 'cubic-bezier(.34, 1.28, .5, 1)' });
-  gota.animate([
-    { ...estilo(partida), opacity: 1, easing: 'cubic-bezier(.5, 0, .7, .6)' },
-    { ...estilo(bola(...centro(velha), d)), opacity: 1, offset: 0.42, easing: 'cubic-bezier(.4, 0, .3, 1)' },
-    { ...estilo(bola(...borda, d * 0.6)), opacity: 1 },
-  ], { duration: 520 }).finished.catch(() => {}).then(() => gotas.classList.remove('fluindo'));
 }
 
 function fluirMenu(antes) {
   const nav = achar();
   const ativa = nav?.querySelector('[data-ativa]');
   if (!ativa) return;
-  const [cabeca] = nav.querySelectorAll('.gotas i');
+  const cabeca = nav.querySelector('.gotas i');
   const fim = caixa(ativa);
   Object.assign(cabeca.style, estilo(fim));
   if (!antes || antes.aba === ativa.dataset.aba || !antes.abas[ativa.dataset.aba] || calmo.matches) return;
 
-  const gotas = cabeca.parentNode;
   const velha = caixa(nav.querySelector(`[data-aba="${antes.aba}"]`));
   const emPe = Math.abs(fim.y - velha.y) > Math.abs(fim.x - velha.x);
-  if (emPe) deslizar(cabeca, antes.marca, fim); else pingar(gotas, antes.marca, velha, fim);
+  // No celular a marca já é verde.
+  deslizar(cabeca, antes.marca, fim, emPe ? {} : { tempo: 460, verde: false });
 
   for (const a of nav.querySelectorAll('[data-aba]')) {
     const de = antes.abas[a.dataset.aba], para = caixa(a);
     if (de && (de.x !== para.x || de.y !== para.y)) a.animate([{ transform: `translate(${de.x - para.x}px, ${de.y - para.y}px)` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3, 1.1, .5, 1)' });
   }
   // O ícone que ficou para trás segue escuro enquanto a cor ainda passa por ele.
-  if (!emPe) nav.querySelector(`[data-aba="${antes.aba}"]`).animate([{ color: '#14200c' }, { color: '#14200c', offset: 0.6 }, {}], { duration: 460 });
+  if (!emPe) nav.querySelector(`[data-aba="${antes.aba}"]`).animate([{ color: '#14200c' }, { color: '#14200c', offset: 0.4 }, {}], { duration: 220 });
   if (!emPe) ativa.querySelector('span').animate([{ opacity: 0, filter: 'blur(5px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 260, delay: 150, fill: 'backwards', easing: 'ease-out' });
 }
 addEventListener('resize', () => fluir());

@@ -1,5 +1,5 @@
 // Cada projeto é uma árvore que cresce com o progresso (0 a 1). Tudo é desenhado aqui, em SVG.
-import { html } from './base.js?v=4d2feff994';
+import { html } from './base.js?v=8b543fc05c';
 
 export const ESPECIES = { pinheiro: 'Pinheiro', ipe: 'Ipê', araucaria: 'Araucária' };
 

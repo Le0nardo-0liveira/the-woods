@@ -2,8 +2,8 @@
 import {
   S, html, icone, avatar, prazo, nome, pessoa, projeto, etapasDe, cartoesDe, pronto, progresso, inicioDa, dataImpossivel,
   eventosDe, choques, hoje, somar, formatar, segunda, paraData, minutos, perto, faz,
-} from './base.js?v=4d2feff994';
-import { arvore, mata } from './arvores.js?v=4d2feff994';
+} from './base.js?v=8b543fc05c';
+import { arvore, mata } from './arvores.js?v=8b543fc05c';
 
 export const ETIQUETAS = { design: 'Design', front: 'Front', back: 'Back', conteudo: 'Conteúdo', erro: 'Erro' };
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
@@ -45,7 +45,7 @@ export function moldura(rota, tela) {
   return html`<a class="pular" href="#conteudo" data-a="pular">Ir para o conteúdo</a>
   <aside class="lado">
     <a class="marca" href="#/hoje"><svg viewBox="0 0 32 28" aria-hidden="true"><path d="M12 3 4 25h16z"/><path d="M22 10l-7 15h14z"/></svg>The Woods</a>
-    <nav aria-label="Principal"><div class="gotas" aria-hidden="true"><i></i><i></i></div>${itens.map(([id, t]) => html`<a href="#/${id}" data-aba="${id}" ${aba === id && html`data-ativa aria-current="${rota === id ? 'page' : 'true'}"`}>${icone(id)}<span>${t}</span>${id === 'pedidos' && n > 0 && html`<b class="conta" aria-label="${n} esperando você">${n}</b>`}</a>`)}</nav>
+    <nav aria-label="Principal"><div class="gotas" aria-hidden="true"><i></i></div>${itens.map(([id, t]) => html`<a href="#/${id}" data-aba="${id}" ${aba === id && html`data-ativa aria-current="${rota === id ? 'page' : 'true'}"`}>${icone(id)}<span>${t}</span>${id === 'pedidos' && n > 0 && html`<b class="conta" aria-label="${n} esperando você">${n}</b>`}</a>`)}</nav>
     <div class="pastas"><h2>Pastas</h2>${S.projetos.filter((p) => !p.arquivado).map((p) => html`<a href="#/projeto/${p.id}" ${rota === `projeto${p.id}` && html`aria-current="page"`}>${arvore(p.especie, progresso(p.id).parte, 'mini')}<span>${p.nome}</span></a>`)}</div>
     <div class="eu"><button data-a="perfil">${avatar(S.eu)}<span><b>${pessoa(S.eu).nome}</b><small>${pessoa(S.eu).funcao}</small></span></button><button class="so-icone" data-a="perfil" aria-label="Configurações" title="Configurações">${icone('config')}</button></div>
   </aside>
