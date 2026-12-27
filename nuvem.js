@@ -1,12 +1,12 @@
 // Conversa com o Supabase. Responde às mesmas chamadas que o servidor local, então as telas não mudam.
-import { SUPABASE_URL, SUPABASE_CHAVE } from './config.js?v=902960ec98';
+import { SUPABASE_URL, SUPABASE_CHAVE } from './config.js?v=e75e9cde39';
 
 export const naNuvem = !!(SUPABASE_URL && SUPABASE_CHAVE);
 let cliente = null;
 function conectar() {
   return (cliente ??= new Promise((ok, ruim) => {
     const s = document.createElement('script');
-    s.src = new URL('./supabase.js?v=902960ec98', import.meta.url);
+    s.src = new URL('./supabase.js?v=e75e9cde39', import.meta.url);
     s.onload = () => ok(window.supabase.createClient(SUPABASE_URL, SUPABASE_CHAVE, { auth: { storageKey: 'the-woods', detectSessionInUrl: false } }));
     s.onerror = () => { cliente = null; ruim(falha('Sem conexão. Tente de novo.')); };
     document.head.append(s);
@@ -55,6 +55,8 @@ const chamadas = {
     await banco('woods_participar', { codigo, nome, funcao });
   },
   participar: ({ codigo, nome, funcao }) => banco('woods_participar', { codigo, nome, funcao }),
+  'avisos.ligar': (d) => banco('woods_avisos_ligar', d),
+  'avisos.desligar': (d) => banco('woods_avisos_desligar', d),
   async sair() { await (await auth()).signOut({ scope: 'local' }); },
   async redefinir({ token, senha }) {
     const email = await banco('woods_redefinir', { token, senha });

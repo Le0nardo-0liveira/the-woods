@@ -1,8 +1,10 @@
 // Janelas: criar e editar projeto, etapa, cartão, reunião e pedido.
-import { S, html, icone, avatar, nome, pessoa, projeto, etapasDe, itensDe, falasDe, hoje, somar, formatar, minutos, relogio, choques, faz } from './base.js?v=902960ec98';
-import { remendar } from './remendo.js?v=902960ec98';
-import { ESPECIES, arvore } from './arvores.js?v=902960ec98';
-import { ETIQUETAS, disponibilidade } from './telas.js?v=902960ec98';
+import { S, html, icone, avatar, nome, pessoa, projeto, etapasDe, itensDe, falasDe, hoje, somar, formatar, minutos, relogio, choques, faz } from './base.js?v=e75e9cde39';
+import { remendar } from './remendo.js?v=e75e9cde39';
+import { ESPECIES, arvore } from './arvores.js?v=e75e9cde39';
+import { ETIQUETAS, disponibilidade } from './telas.js?v=e75e9cde39';
+import { entenderFrase } from './frase.js?v=e75e9cde39';
+import { situacaoDosAvisos } from './sino.js?v=e75e9cde39';
 
 const dlg = document.getElementById('dialogo');
 let refazer = null; // redesenha a janela aberta quando os dados mudam
@@ -39,8 +41,53 @@ const proximaHora = () => {
   return m > 1080 || m < 480 ? { data: m > 1080 ? somar(hoje(), 1) : hoje(), inicio: '09:00', fim: '10:00' } : { data: hoje(), inicio: relogio(m), fim: relogio(m + 60) };
 };
 
-export const menuCriar = () => abrir(html`<div class="janela menor">${topo('Criar')}<div class="menu">
-  ${[['pedirTarefa', 'Pedir tarefa', 'Peça algo a alguém do time'], ['pedirReuniao', 'Pedir reunião', 'A pessoa aceita ou propõe outro horário'], ['novaReuniao', 'Marcar reunião', 'Entra direto na agenda de todos'], ['novoProjeto', 'Novo projeto', 'Pasta com entregas e quadro']].map(([a, t, s]) => html`<button data-a="${a}"><b>${t}</b><small>${s}</small></button>`)}</div></div>`);
+// Criar: uma frase vira tarefa ou reunião. Os botões de sempre ficam embaixo.
+let projetoDaTela = null;
+export function menuCriar(aberto = null, volta = null) {
+  projetoDaTela = aberto;
+  const v = volta ?? {};
+  abrir(html`<div class="janela menor criar">${topo('Criar')}
+    ${S.projetos.some((p) => !p.arquivado) && html`<form data-f="frase"><label><span>Escreva ou fale</span><textarea id="frase" name="frase" data-i="frase" rows="2" maxlength="300" autocomplete="off" enterkeyhint="done" ${matchMedia('(hover: hover)').matches && 'autofocus'} placeholder="${exemplo()}">${v.frase}</textarea></label>
+      <input type="hidden" name="tipo" value="tarefa">
+      <div id="entendido" hidden>
+        <div class="so-tarefa"><label>Tarefa<input name="titulo" maxlength="200" autocomplete="off"></label>
+          <div class="dois"><label>Quem faz<select name="dono">${selPessoa()}</select></label><label>Entrega<input type="date" name="entrega"></label></div>
+          <label>Projeto<select name="projeto"><option value="">Escolha</option>${opcoes(S.projetos.filter((p) => !p.arquivado).map((p) => [p.id, p.nome]))}</select></label></div>
+        <p class="so-reuniao" id="resumo-reuniao"></p>
+        <p class="erro" role="alert"></p>
+        <button class="botao forte"><span class="so-tarefa">Criar tarefa</span><span class="so-reuniao">Conferir reunião</span></button></div></form>`}
+    <div class="menu">${[['pedirTarefa', 'Pedir tarefa', 'Peça algo a alguém do time'], ['pedirReuniao', 'Pedir reunião', 'A pessoa aceita ou propõe outro horário'], ['novaReuniao', 'Marcar reunião', 'Entra direto na agenda de todos'], ['novoProjeto', 'Novo projeto', 'Pasta com entregas e quadro']].map(([a, t, s]) => html`<button data-a="${a}"><b>${t}</b><small>${s}</small></button>`)}</div></div>`);
+  if (!volta) return;
+  lerFrase();
+  const c = dlg.querySelector('form').elements;
+  for (const k of ['titulo', 'dono', 'entrega', 'projeto']) { c[k].value = v[k]; c[k].dataset.mexido = 1; }
+}
+function exemplo() {
+  const p = S.projetos.find((x) => !x.arquivado), outra = S.pessoas.find((x) => x.id !== S.eu);
+  return `${outra ? outra.nome.split(' ')[0] : 'Eu'} revisar textos de ${p.nome} até sexta`;
+}
+const entender = (frase) => entenderFrase(frase, { pessoas: S.pessoas, projetos: S.projetos.filter((p) => !p.arquivado), eu: S.eu, hoje: hoje() });
+export function lerFrase() {
+  const f = dlg.querySelector('form[data-f=frase]'), c = f.elements;
+  const r = entender(c.frase.value);
+  const vazia = !c.frase.value.trim();
+  document.getElementById('entendido').hidden = vazia;
+  dlg.querySelector('.menu').hidden = !vazia;
+  f.querySelector('.erro').textContent = '';
+  c.tipo.value = f.dataset.tipo = r.tipo;
+  const ativos = S.projetos.filter((p) => !p.arquivado);
+  // Sem projeto na frase: vale o que está aberto na tela ou, se só houver um, ele mesmo.
+  const projetoId = r.projeto ?? ativos.find((p) => p.id === projetoDaTela)?.id ?? (ativos.length === 1 ? ativos[0].id : '');
+  // O que a pessoa corrigiu à mão não é trocado.
+  for (const [k, v] of Object.entries({ titulo: r.titulo, dono: r.dono, entrega: r.data, projeto: projetoId })) if (!c[k].dataset.mexido) c[k].value = v ?? '';
+  if (r.tipo === 'reuniao') document.getElementById('resumo-reuniao').innerHTML = html`<b>${r.titulo}</b><br>${r.data ? formatar(r.data, { weekday: 'long', day: 'numeric', month: 'long' }) : 'Sem dia'}${r.hora ? ` às ${r.hora}` : ''}. Com ${r.pessoas.filter((p) => p !== S.eu).map(nome).join(', ') || 'mais ninguém por enquanto'}.`;
+}
+export function reuniaoDaFrase(frase) {
+  const r = entender(frase);
+  const p = proximaHora();
+  const inicio = r.hora ?? (r.data && r.data !== p.data ? '09:00' : p.inicio);
+  janelaReuniao({ titulo: r.titulo, data: r.data ?? p.data, inicio, fim: relogio(Math.min(minutos(inicio) + 60, 1439)), pessoas: [...new Set([S.eu, ...r.pessoas])], projeto: r.projeto });
+}
 
 // ---------- projeto ----------
 export function janelaProjeto(p) {
@@ -148,10 +195,17 @@ export function verAgenda() {
 export const duracao = (a) => (a.inicio < a.fim ? minutos(a.fim) - minutos(a.inicio) : 60);
 
 const TEMAS = { auto: 'Automático', claro: 'Claro', escuro: 'Escuro' };
+function linhaAvisos() {
+  const s = situacaoDosAvisos();
+  return s && html`<div class="tema" role="group" aria-labelledby="avisos-nome"><span id="avisos-nome">Avisos neste aparelho</span>${s.nota ? html`<p class="nota">${s.nota}</p>` : html`<div>${[[1, 'Ligados'], ['', 'Desligados']].map(([v, t]) => html`<button type="button" data-a="avisosAparelho" data-v="${v}" aria-pressed="${String(s.ligado === !!v)}">${t}</button>`)}</div>`}</div>`;
+}
+// Troca só esta linha: o que já foi digitado na janela continua lá.
+export const verAvisos = () => { const l = document.getElementById('linha-avisos'); if (l) l.innerHTML = linhaAvisos() ?? ''; };
 export const janelaPerfil = () => abrir(base('Configurações', 'perfil', '', html`
     <label>Nome<input name="nome" value="${pessoa(S.eu).nome}" required maxlength="40"></label>
     <label>O que você faz no time<input name="funcao" value="${pessoa(S.eu).funcao}" maxlength="40"></label>
     <fieldset><legend>Conta</legend><div class="par"><button type="button" class="botao" data-a="trocarSenha">Trocar senha</button>${S.eu === S.dono && html`<button type="button" class="botao" data-a="acessos">Administrar time</button>`}<button type="button" class="botao" data-a="sair">Sair da conta</button></div></fieldset>
+    <div id="linha-avisos">${linhaAvisos()}</div>
     <div class="tema" role="group" aria-labelledby="tema-nome"><span id="tema-nome">Aparência</span><div>${Object.entries(TEMAS).map(([k, t]) => html`<button type="button" data-a="tema" data-v="${k}" aria-pressed="${window.tema.ler() === k}">${t}</button>`)}</div></div>`, 'Salvar'));
 export const janelaSenha = () => abrir(base('Trocar senha', 'senha', '', html`<label>Senha atual<input name="atual" type="password" required maxlength="200" autocomplete="current-password"></label><label>Senha nova<input name="senha" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label><p class="nota">Seus outros aparelhos vão pedir a senha nova.</p>`, 'Trocar'));
 export const janelaAcessos = () => abrir(html`<div class="janela">${topo('Administrar time')}${S.codigo && html`<form class="falar" data-f="codigo"><label class="cresce">Código da equipe<input id="codigo-equipe" name="codigo" value="${S.codigo}" required minlength="8" maxlength="60" autocomplete="off"></label><button class="botao">Trocar</button></form><p class="nota">Mande o endereço do site e este código para quem vai entrar no time. Trocar não afeta quem já entrou.</p>`}<p class="nota">Para quem esqueceu a senha: gere um link e mande só para a pessoa. Vale por 24 horas, uma vez.</p><ul class="linhas acessos">${S.pessoas.filter((p) => p.id !== S.eu).map((p) => html`<li><div>${avatar(p.id)}<span class="cresce"><b>${p.nome}</b><small>${p.funcao}</small></span><button class="botao" data-a="linkSenha" data-id="${p.id}">Gerar link</button><button class="botao" data-a="passarAdmin" data-id="${p.id}">Tornar administrador</button><button class="botao perigo" data-a="removerPessoa" data-id="${p.id}">Remover do time</button></div></li>`)}</ul>${S.pessoas.length < 2 && html`<p class="vazio">Só você está no time.</p>`}${S.todas.some((p) => p.saiu) && html`<h3>Removidos</h3><ul class="linhas">${S.todas.filter((p) => p.saiu).map((p) => html`<li><div>${avatar(p.id)}<b class="cresce">${p.nome}</b><button class="botao" data-a="voltarPessoa" data-id="${p.id}">Trazer de volta</button></div></li>`)}</ul>`}<p class="erro" role="alert"></p></div>`);

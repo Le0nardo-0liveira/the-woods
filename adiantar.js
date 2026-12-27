@@ -1,5 +1,5 @@
 // Mostra o resultado na hora, antes de o servidor responder. Se ele recusar, tudo volta como estava.
-import { S, indexar } from './base.js?v=902960ec98';
+import { S, indexar } from './base.js?v=e75e9cde39';
 
 let provisorio = 0;
 const acha = (lista, id) => S[lista].find((x) => x.id === Number(id));
@@ -25,7 +25,7 @@ const previsoes = {
   'item.excluir': (d) => tirar('itens', [Number(d.id)]),
   'item.criar': (d) => por('itens', { cartao: Number(d.cartao), texto: d.texto.trim(), feito: 0 }),
   'comentario.criar': (d) => por('comentarios', { cartao: Number(d.cartao), pessoa: S.eu, texto: d.texto.trim(), quando: Date.now() }),
-  'cartao.criar': (d) => por('cartoes', { lista: Number(d.lista), projeto: acha('listas', d.lista)?.projeto, titulo: d.titulo.trim(), descricao: '', dono: null, entrega: null, etiqueta: '' }),
+  'cartao.criar': (d) => por('cartoes', { lista: Number(d.lista), projeto: acha('listas', d.lista)?.projeto, titulo: d.titulo.trim(), descricao: '', dono: Number(d.dono) || null, entrega: d.entrega || null, etiqueta: '' }),
   'cartao.editar': (d) => {
     const novo = Object.fromEntries(Object.entries(CAMPOS).filter(([k]) => k in d).map(([k, f]) => [k, f(d[k])]));
     return novo.titulo === '' ? null : mudar(acha('cartoes', d.id), novo);

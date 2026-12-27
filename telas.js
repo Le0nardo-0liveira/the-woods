@@ -2,8 +2,8 @@
 import {
   S, html, icone, avatar, prazo, nome, pessoa, projeto, etapasDe, cartoesDe, pronto, progresso, inicioDa, dataImpossivel,
   eventosDe, eventosEm, naLista, itensDe, falasDe, choques, hoje, somar, formatar, segunda, paraData, minutos, perto, faz,
-} from './base.js?v=902960ec98';
-import { arvore, mata } from './arvores.js?v=902960ec98';
+} from './base.js?v=e75e9cde39';
+import { arvore, mata } from './arvores.js?v=e75e9cde39';
 
 export const ETIQUETAS = { design: 'Design', front: 'Front', back: 'Back', conteudo: 'Conteúdo', erro: 'Erro' };
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
@@ -56,14 +56,27 @@ export function moldura(rota, tela) {
 }
 
 // ---------- hoje ----------
+// Tarefas concluídas agora há pouco: ficam riscadas na lista enquanto dá para desfazer.
+export const recentes = new Map();
+function grupos(itens) {
+  const h = hoje(), domingo = somar(segunda(h), 6);
+  const g = [['Atrasadas', 'atrasado'], ['Hoje', 'perto'], ['Esta semana', ''], ['Mais adiante', ''], ['Sem data', '']].map(([nome, tom]) => ({ nome, tom, itens: [] }));
+  for (const x of itens) g[!x.entrega ? 4 : x.entrega < h ? 0 : x.entrega === h ? 1 : x.entrega <= domingo ? 2 : 3].itens.push(x);
+  return g.filter((x) => x.itens.length);
+}
+const linhaTarefa = (x) => (x.status
+  ? html`<li><a href="#/projeto/${x.projeto}"><span class="ponto ${inicioDa(x).tipo}"></span><span class="cresce"><b>${x.nome}</b><small>${projeto(x.projeto).nome}. ${inicioDa(x).texto}</small></span>${prazo(x.entrega)}</a></li>`
+  : html`<li class="tarefa ${pronto(x) && 'feita'}" data-id="${x.id}"><button class="concluir" data-a="concluir" data-id="${x.id}" role="checkbox" aria-checked="${String(pronto(x))}" aria-label="Concluir: ${x.titulo}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg></button><button data-a="abrirCartao" data-id="${x.id}"><span class="cresce"><b>${x.titulo}</b><small>${projeto(x.projeto).nome}</small></span>${prazo(x.entrega, pronto(x))}</button></li>`);
+
 export function telaHoje() {
   const h = new Date().getHours();
   const vez = minhaVez();
   const agenda = eventosDe(S.eu, hoje());
   const ativos = S.projetos.filter((p) => !p.arquivado);
   const ids = new Set(ativos.map((p) => p.id));
-  const tarefas = S.cartoes.filter((c) => c.dono === S.eu && ids.has(c.projeto) && !pronto(c)).sort((a, b) => (a.entrega ?? '9').localeCompare(b.entrega ?? '9'));
+  const tarefas = S.cartoes.filter((c) => c.dono === S.eu && ids.has(c.projeto) && (!pronto(c) || recentes.has(c.id)));
   const etapas = S.etapas.filter((e) => e.dono === S.eu && ids.has(e.projeto) && e.status !== 'pronto');
+  const porData = grupos([...etapas, ...tarefas].sort((a, b) => (a.entrega ?? '9').localeCompare(b.entrega ?? '9')));
   return html`<header class="titulo"><div><h1>${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}${`, ${pessoa(S.eu).nome.split(' ')[0]}`}</h1>
     <p>${maiuscula(formatar(hoje(), { weekday: 'long', day: 'numeric', month: 'long' }))}. ${vez.length ? `${plural(vez.length, 'pedido espera', 'pedidos esperam')} sua resposta.` : 'Nenhum pedido espera sua resposta.'}</p></div></header>
   ${ativos.length ? html`<section class="bosque" aria-label="Projetos">${ativos.map((p) => { const g = progresso(p.id); return html`<a href="#/projeto/${p.id}">${arvore(p.especie, g.parte)}<span class="chao"><b>${p.nome}</b><small>${g.total ? `${Math.round(g.parte * 100)}% pronto` : 'Acabou de ser plantado'}</small></span></a>`; })}</section>`
@@ -72,9 +85,7 @@ export function telaHoje() {
     <div>
       ${vez.length > 0 && html`<section><h2>Esperando você</h2><div class="pilha">${vez.map(pedido)}</div></section>`}
       <section><h2>Suas tarefas</h2>
-        ${tarefas.length || etapas.length ? html`<ul class="linhas">
-          ${etapas.map((e) => html`<li><a href="#/projeto/${e.projeto}"><span class="ponto ${inicioDa(e).tipo}"></span><span class="cresce"><b>${e.nome}</b><small>${projeto(e.projeto).nome}. ${inicioDa(e).texto}</small></span>${prazo(e.entrega)}</a></li>`)}
-          ${tarefas.map((c) => html`<li><button data-a="abrirCartao" data-id="${c.id}"><span class="ponto"></span><span class="cresce"><b>${c.titulo}</b><small>${projeto(c.projeto).nome}</small></span>${prazo(c.entrega)}</button></li>`)}</ul>`
+        ${porData.length ? porData.map((g) => html`<h3 class="quando ${g.tom}">${g.nome}</h3><ul class="linhas">${g.itens.map(linhaTarefa)}</ul>`)
     : html`<p class="vazio">Nada com seu nome agora.</p>`}</section>
     </div>
     <section><h2>Sua agenda hoje</h2>

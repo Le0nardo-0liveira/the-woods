@@ -1,11 +1,12 @@
 // Liga tudo: rotas, cliques, formulários, arrastar cartões e tempo real.
-import { S, html, chamar, carregar, limparDados, nome, projeto, hoje, somar, horarioLivre, minutos, relogio, paraData, paraTexto } from './base.js?v=902960ec98';
-import { naNuvem, escutarNuvem } from './nuvem.js?v=902960ec98';
-import { medir, fluir } from './fluido.js?v=902960ec98';
-import { remendar } from './remendo.js?v=902960ec98';
-import { adiantar } from './adiantar.js?v=902960ec98';
-import * as T from './telas.js?v=902960ec98';
-import * as D from './dialogos.js?v=902960ec98';
+import { S, html, chamar, carregar, limparDados, nome, projeto, hoje, somar, horarioLivre, minutos, relogio, paraData, paraTexto } from './base.js?v=e75e9cde39';
+import { naNuvem, escutarNuvem } from './nuvem.js?v=e75e9cde39';
+import { medir, fluir } from './fluido.js?v=e75e9cde39';
+import { remendar } from './remendo.js?v=e75e9cde39';
+import { adiantar } from './adiantar.js?v=e75e9cde39';
+import { ligarAvisos, desligarAvisos, conferirAvisos } from './sino.js?v=e75e9cde39';
+import * as T from './telas.js?v=e75e9cde39';
+import * as D from './dialogos.js?v=e75e9cde39';
 
 const app = document.getElementById('app');
 const avisos = document.getElementById('avisos');
@@ -45,12 +46,49 @@ addEventListener('hashchange', () => {
   if (location.hash.startsWith('#/senha/')) return location.reload();
   if (S) { desenhar(); scrollTo(0, 0); } });
 
-function avisar(texto, erro) {
+function avisar(texto, erro, botao) {
   const a = document.createElement('p');
   a.textContent = texto;
   if (erro) a.className = 'ruim';
+  if (botao) {
+    const b = document.createElement('button');
+    b.textContent = botao.texto;
+    b.onclick = () => { a.remove(); botao.acao(); };
+    a.append(b);
+  }
   avisos.append(a);
   setTimeout(() => a.remove(), 6000);
+  return a;
+}
+
+// ---------- concluir com um toque ----------
+// Volta o cartão para a lista e o lugar de onde saiu.
+async function reabrir(id) {
+  const r = T.recentes.get(id);
+  if (!r) return;
+  esquecer(id);
+  const antes = r.antes.find((x) => S.cartoes.some((c) => c.id === x && c.lista === r.lista)) ?? null;
+  try { await fazer('cartao.mover', { id, lista: r.lista, antes }); } catch (e) { mostrarErro(e); }
+}
+function esquecer(id) {
+  const r = T.recentes.get(id);
+  if (!r) return;
+  T.recentes.delete(id);
+  clearTimeout(r.fim);
+  r.aviso.remove();
+}
+async function concluir(id) {
+  if (T.recentes.has(id)) return reabrir(id);
+  const c = S.cartoes.find((x) => x.id === id);
+  const final = c && S.listas.find((l) => l.projeto === c.projeto && l.final);
+  if (!final) return;
+  const lista = S.cartoes.filter((x) => x.lista === c.lista).map((x) => x.id);
+  T.recentes.set(id, {
+    lista: c.lista, antes: lista.slice(lista.indexOf(id) + 1),
+    aviso: avisar('Tarefa concluída.', false, { texto: 'Desfazer', acao: () => reabrir(id) }),
+    fim: setTimeout(() => { esquecer(id); if (S) novidade(); }, 6000),
+  });
+  try { await fazer('cartao.mover', { id, lista: final.id }); } catch (e) { esquecer(id); if (S) novidade(); throw e; }
 }
 
 // ---------- dados e tempo real ----------
@@ -127,6 +165,7 @@ async function comecar() {
   parar?.();
   parar = null;
   parar = await (naNuvem ? escutarNuvem : escutarLocal)(avisoDoTime);
+  conferirAvisos().catch(() => {});
 }
 function escutarLocal(aoMudar) {
   const canal = new EventSource('/api/aovivo');
@@ -136,6 +175,7 @@ function escutarLocal(aoMudar) {
   return () => canal.close();
 }
 async function encerrar() {
+  desligarAvisos(false).catch(() => {});
   parar?.();
   parar = null;
   D.fechar();
@@ -146,15 +186,17 @@ async function encerrar() {
 }
 
 // ---------- cliques ----------
+const projetoAberto = () => (rota().pagina === 'projeto' ? rota().id : null);
 const num = (el, k = 'id') => Number(el.dataset[k]);
 const achar = (lista, id) => S[lista].find((x) => x.id === id);
 const acoes = {
   demo: async (el) => { await chamar('demo', { id: num(el) }); await comecar(); },
   modoEntrada: (el) => { modoEntrada = el.dataset.modo; desenhar(); },
-  sair: async () => { await chamar('sair', {}); await encerrar(); },
+  avisosAparelho: async (el) => { try { await (el.dataset.v ? ligarAvisos() : desligarAvisos()); } finally { D.verAvisos(); } },
+  sair: async () => { await desligarAvisos().catch(() => {}); await chamar('sair', {}); await encerrar(); },
   pular: () => document.getElementById('conteudo').focus(),
   fechar: D.fechar,
-  criar: D.menuCriar,
+  criar: () => D.menuCriar(projetoAberto()),
   buscar: D.janelaBusca,
   perfil: D.janelaPerfil,
   tema: (el) => {
@@ -175,6 +217,7 @@ const acoes = {
   },
   voltarPessoa: async (el) => { await fazer('pessoa.voltar', { id: num(el) }); D.janelaAcessos(); },
   copiarLink: async () => { const c = document.getElementById('link'); c.select(); try { await navigator.clipboard.writeText(c.value); avisar('Link copiado.'); } catch { avisar('Aperte Ctrl+C ou Cmd+C para copiar.'); } },
+  concluir: (el) => concluir(num(el)),
   irFechando: (el) => { D.fechar(); location.hash = el.getAttribute('href'); },
   verPedido: () => { D.fechar(); Object.assign(filtro, { quem: 'todos', tipo: 'tudo' }); location.hash = '#/pedidos'; desenhar(); },
 
@@ -244,7 +287,7 @@ document.addEventListener('click', async (e) => {
 });
 function mostrarErro(erro, el) {
   if (erro.codigo === 401 && S) return encerrar();
-  const lugar = (el?.isConnected ? el.closest('dialog, .porta') : !S && app)?.querySelector?.('.erro');
+  const lugar = (el?.isConnected ? el.closest('dialog, .porta') : el?.dataset?.f === 'frase' ? document.getElementById('dialogo') : !S && app)?.querySelector?.('.erro');
   if (lugar) lugar.textContent = erro.message; else avisar(erro.message, true);
 }
 
@@ -274,6 +317,21 @@ const formularios = {
   },
   etapa: (d, f) => salvar(f.dataset.id ? 'etapa.editar' : 'etapa.criar', { ...d, id: num(f), projeto: num(f, 'projeto') }),
   lista: (d, f) => salvar('lista.editar', { ...d, id: num(f) }),
+  // Fecha na hora. Se não der certo, a janela volta com tudo o que foi escrito.
+  frase: async (d) => {
+    if (d.tipo === 'reuniao') return D.reuniaoDaFrase(d.frase);
+    const lista = S.listas.find((l) => l.projeto === Number(d.projeto) && !l.final);
+    if (!d.titulo.trim()) throw new Error('Escreva o que precisa ser feito.');
+    if (!lista) throw new Error('Escolha o projeto.');
+    const p = projeto(lista.projeto);
+    D.fechar();
+    try { await fazer('cartao.criar', { lista: lista.id, titulo: d.titulo, dono: d.dono, entrega: d.entrega }); } catch (e) {
+      if (!S) throw e;
+      D.menuCriar(null, d);
+      throw e;
+    }
+    avisar(`Tarefa criada em ${p.nome}${d.dono ? `, para ${Number(d.dono) === S.eu ? 'você' : nome(Number(d.dono))}` : ''}.`);
+  },
   novaLista: async (d, f) => { if (d.nome.trim()) { f.reset(); await fazer('lista.criar', { ...d, projeto: num(f, 'projeto') }); } },
   novoCartao: async (d, f) => { if (d.titulo.trim()) { f.reset(); await fazer('cartao.criar', { ...d, lista: num(f, 'lista') }); } },
   novoItem: async (d, f) => { if (d.texto.trim()) { f.reset(); await fazer('item.criar', { ...d, cartao: num(f, 'cartao') }); } },
@@ -306,10 +364,15 @@ document.addEventListener('change', async (e) => {
   const m = mudancas[e.target.dataset.c];
   if (m) try { await m(e.target); } catch (erro) { mostrarErro(erro, e.target); desenhar(); }
 });
-document.addEventListener('input', (e) => { if (e.target.dataset.i === 'buscar') D.buscar(e.target.value); });
+document.addEventListener('input', (e) => {
+  if (e.target.dataset.i === 'buscar') D.buscar(e.target.value);
+  if (e.target.dataset.i === 'frase') D.lerFrase();
+  else if (e.target.closest('#entendido')) e.target.dataset.mexido = 1;
+});
 document.addEventListener('keydown', (e) => {
   if (e.key === '/' && S && !e.target.matches('input, textarea, select') && !document.getElementById('dialogo').open) { e.preventDefault(); D.janelaBusca(); }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role=button]')) { e.preventDefault(); e.target.click(); }
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.matches('[data-i=frase]')) { e.preventDefault(); e.target.form.requestSubmit(); }
   if (e.key === 'Enter' && e.target.matches('.titulo-cartao')) { e.preventDefault(); e.target.blur(); }
 });
 
