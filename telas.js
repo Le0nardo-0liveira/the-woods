@@ -2,8 +2,8 @@
 import {
   S, html, icone, avatar, prazo, nome, pessoa, projeto, etapasDe, cartoesDe, pronto, progresso, inicioDa, dataImpossivel,
   eventosDe, eventosEm, naLista, itensDe, falasDe, choques, hoje, somar, formatar, segunda, paraData, minutos, perto, faz,
-} from './base.js?v=2c1eab50c6';
-import { arvore } from './arvores.js?v=2c1eab50c6';
+} from './base.js?v=e84be33152';
+import { arvore } from './arvores.js?v=e84be33152';
 
 export const ETIQUETAS = { design: 'Design', front: 'Front', back: 'Back', conteudo: 'Conteúdo', erro: 'Erro' };
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;

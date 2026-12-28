@@ -1,5 +1,5 @@
 // A animação da senha e do código: as duas cápsulas se juntam para conferir e, se der certo, dobram até virar um "certo".
-import { tocar } from './som.js?v=2c1eab50c6';
+import { tocar } from './som.js?v=e84be33152';
 
 const NS = 'http://www.w3.org/2000/svg';
 const parado = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -1,15 +1,15 @@
 // Liga tudo: rotas, cliques, formulários, arrastar cartões e tempo real.
-import { S, html, chamar, carregar, limparDados, nome, projeto, hoje, somar, horarioLivre, minutos, relogio, paraData, paraTexto } from './base.js?v=2c1eab50c6';
-import { naNuvem, escutarNuvem } from './nuvem.js?v=2c1eab50c6';
-import { medir, fluir } from './fluido.js?v=2c1eab50c6';
-import { remendar } from './remendo.js?v=2c1eab50c6';
-import { adiantar } from './adiantar.js?v=2c1eab50c6';
-import { conferir } from './fecho.js?v=2c1eab50c6';
-import { tocar } from './som.js?v=2c1eab50c6';
-import { ligarAvisos, desligarAvisos, conferirAvisos } from './sino.js?v=2c1eab50c6';
-import * as T from './telas.js?v=2c1eab50c6';
-import * as D from './dialogos.js?v=2c1eab50c6';
-import * as V from './vendas.js?v=2c1eab50c6';
+import { S, html, chamar, carregar, limparDados, nome, projeto, hoje, somar, horarioLivre, minutos, relogio, paraData, paraTexto } from './base.js?v=e84be33152';
+import { naNuvem, escutarNuvem } from './nuvem.js?v=e84be33152';
+import { medir, fluir } from './fluido.js?v=e84be33152';
+import { remendar } from './remendo.js?v=e84be33152';
+import { adiantar } from './adiantar.js?v=e84be33152';
+import { conferir } from './fecho.js?v=e84be33152';
+import { tocar } from './som.js?v=e84be33152';
+import { ligarAvisos, desligarAvisos, conferirAvisos } from './sino.js?v=e84be33152';
+import * as T from './telas.js?v=e84be33152';
+import * as D from './dialogos.js?v=e84be33152';
+import * as V from './vendas.js?v=e84be33152';
 
 const app = document.getElementById('app');
 const avisos = document.getElementById('avisos');
