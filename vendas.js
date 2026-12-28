@@ -1,7 +1,7 @@
 // Vendas: funil, contatos e metas. Telas e janelas.
-import { S, html, icone, avatar, nome, prazo, hoje, somar, dias, formatar, faz } from './base.js?v=d16f64b3a0';
-import { arvore } from './arvores.js?v=d16f64b3a0';
-import { abrir, topo, base, opcoes, selPessoa } from './dialogos.js?v=d16f64b3a0';
+import { S, html, icone, avatar, nome, prazo, hoje, somar, dias, formatar, faz, paraTexto, pessoa } from './base.js?v=6991f96aac';
+import { arvore } from './arvores.js?v=6991f96aac';
+import { abrir, topo, base, opcoes, selPessoa } from './dialogos.js?v=6991f96aac';
 
 export const FASES = { novo: 'Novo', conversa: 'Conversa', proposta: 'Proposta', negociacao: 'Negociação', ganho: 'Ganho', perdido: 'Perdido' };
 const ORDEM = Object.keys(FASES);
@@ -31,7 +31,20 @@ const mesDe = (data) => data.slice(0, 7);
 const andarMes = (m, n) => { const [a, b] = m.split('-').map(Number); const d = new Date(a, b - 1 + n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; };
 const nomeMes = (m, o = { month: 'long', year: 'numeric' }) => formatar(`${m}-01`, o);
 const ganhas = (m, p) => S.negocios.filter((n) => n.fase === 'ganho' && n.fechado && mesDe(n.fechado) === m && (p === undefined || n.dono === p));
-const metaDe = (m, p = null) => S.metas.find((x) => x.mes === m && x.pessoa === p)?.valor ?? 0;
+const metaDe = (m, p = null) => S.metas.find((x) => x.mes === m && x.pessoa === p && (x.tipo ?? 'valor') === 'valor')?.valor ?? 0;
+// Tipos de meta por pessoa. Tudo é contado sozinho, a partir do que o time já registra.
+const jaFoi = (e) => e.data < hoje() || (e.data === hoje() && e.fim <= new Date().toTimeString().slice(0, 5));
+const conta = (n, um, varios) => `${n.toLocaleString('pt-BR')} ${n === 1 ? um : varios}`;
+export const TIPOS_META = {
+  valor: { nome: 'Valor vendido', nota: 'Soma das vendas ganhas.', le: (m, p) => somarValor(ganhas(m, p)), diz: (n) => reais(n) },
+  vendas: { nome: 'Vendas fechadas', nota: 'Quantidade de vendas ganhas.', le: (m, p) => ganhas(m, p).length, diz: (n) => conta(n, 'venda', 'vendas') },
+  contatos: { nome: 'Contatos com clientes', nota: 'Ligações, mensagens e reuniões anotadas no histórico das vendas.', le: (m, p) => S.registros.filter((r) => r.pessoa === p && ['ligacao', 'mensagem', 'reuniao'].includes(r.tipo) && mesDe(paraTexto(new Date(r.quando))) === m).length, diz: (n) => conta(n, 'contato', 'contatos') },
+  reunioes: { nome: 'Reuniões', nota: 'Reuniões do calendário com a pessoa, depois que terminam.', le: (m, p) => S.eventos.filter((e) => mesDe(e.data) === m && e.pessoas.includes(p) && jaFoi(e)).length, diz: (n) => conta(n, 'reunião', 'reuniões') },
+  tarefas: { nome: 'Tarefas concluídas', nota: 'Cartões da pessoa que chegaram em Pronto.', le: (m, p) => S.cartoes.filter((c) => c.dono === p && c.pronto_em && mesDe(c.pronto_em) === m).length, diz: (n) => conta(n, 'tarefa', 'tarefas') },
+  etapas: { nome: 'Etapas entregues', nota: 'Etapas de projeto da pessoa marcadas como prontas.', le: (m, p) => S.etapas.filter((e) => e.dono === p && e.pronto_em && mesDe(e.pronto_em) === m).length, diz: (n) => conta(n, 'etapa', 'etapas') },
+};
+const metasDe = (m, p) => Object.keys(TIPOS_META).flatMap((tipo) => S.metas.filter((x) => x.mes === m && x.pessoa === p && (x.tipo ?? 'valor') === tipo).map((x) => ({ tipo, alvo: x.valor, feito: TIPOS_META[tipo].le(m, p) })));
+const linhaMeta = (m, p, x) => { const t = TIPOS_META[x.tipo]; return html`<button class="meta-de" data-a="editarMeta" data-id="${p}" data-tipo="${x.tipo}" data-mes="${m}" aria-label="${t.nome}: ${t.diz(x.feito)} de ${t.diz(x.alvo)}. Mudar meta"><span><b>${t.nome}</b><small>${x.tipo === 'valor' ? reais(x.feito) : x.feito.toLocaleString('pt-BR')} de ${t.diz(x.alvo)}</small></span><b class="${x.feito >= x.alvo && 'batida'}">${porcento(x.feito, x.alvo)}</b>${barra(x.feito, x.alvo, '')}</button>`; };
 const barra = (feito, meta, rotulo) => html`<div class="barra" role="img" aria-label="${rotulo}"><i style="width:${meta ? Math.min(100, (feito / meta) * 100) : 0}%"></i></div>`;
 const porcento = (feito, meta) => `${Math.floor((feito / meta) * 100)}%`;
 
@@ -48,7 +61,7 @@ const cartaoMeta = (m, link, planta) => {
   const { feito, meta, nota } = resumoMeta(m);
   return html`<section class="meta ${planta && 'com-arvore'}" aria-label="Meta de ${nomeMes(m)}"><div class="meta-topo"><div><small>Vendido em ${nomeMes(m, { month: 'long' })}</small><strong>${reais(feito)}</strong></div>
     <div class="meta-lado">${meta > 0 && html`<b>${porcento(feito, meta)}</b><small>de ${reais(meta)}</small>`}</div></div>
-    ${meta > 0 && barra(feito, meta, `${porcento(feito, meta)} da meta`)}<footer><p>${nota}</p>${link && meta ? html`<a class="link" href="#/vendas/metas">Ver metas</a>` : html`<button class="botao" data-a="definirMetas">${meta ? 'Mudar metas' : 'Definir metas'}</button>`}</footer>
+    ${meta > 0 && barra(feito, meta, `${porcento(feito, meta)} da meta`)}<footer><p>${nota}</p>${link && meta ? html`<a class="link" href="#/vendas/metas">Ver metas</a>` : html`<button class="botao" data-a="definirMetas">${meta ? 'Mudar meta' : 'Definir meta'}</button>`}</footer>
     ${planta && html`<div class="clareira" aria-hidden="true">${arvore('ipe', meta ? Math.min(1, feito / meta) : 0)}</div>`}</section>`;
 };
 
@@ -94,13 +107,16 @@ function contatos(v) {
   })}</ul>` : html`<p class="vazio">${S.contatos.length ? `Nada encontrado para “${v.busca}”.` : 'Guarde aqui os clientes, com telefone, e-mail e anotações.'}</p>`}`;
 }
 
+// Quem não tem meta em dinheiro mas vendeu continua com o valor à vista.
 function metas(v) {
   const m = v.mes ?? mesDe(hoje());
-  const gente = S.todas.map((p) => ({ p: p.id, saiu: p.saiu, feito: somarValor(ganhas(m, p.id)), meta: metaDe(m, p.id) })).filter((x) => x.feito || x.meta || !x.saiu).sort((a, b) => b.feito - a.feito);
+  const gente = S.todas.map((p) => ({ p: p.id, saiu: p.saiu, metas: metasDe(m, p.id), feito: somarValor(ganhas(m, p.id)) })).filter((x) => !x.saiu || x.metas.length || x.feito);
+  const antes = andarMes(m, -1), repete = !S.metas.some((x) => x.mes === m && x.pessoa) && S.metas.some((x) => x.mes === antes && S.pessoas.some((p) => p.id === x.pessoa));
   const fechadas = ganhas(m).sort((a, b) => b.fechado.localeCompare(a.fechado));
   return html`<div class="ferramentas"><div class="passo"><button class="so-icone" data-a="andarMes" data-m="${andarMes(m, -1)}" aria-label="Mês anterior">${icone('antes')}</button><h2 aria-live="polite">${nomeMes(m)}</h2><button class="so-icone" data-a="andarMes" data-m="${andarMes(m, 1)}" aria-label="Próximo mês">${icone('depois')}</button></div></div>
     ${cartaoMeta(m)}
-    <div class="colunas"><section><h2>Por pessoa</h2><ul class="linhas folha">${gente.map((x) => html`<li><div>${avatar(x.p)}<span class="cresce"><b>${nome(x.p)}</b><small>${reais(x.feito)}${x.meta > 0 && ` de ${reais(x.meta)}`}</small>${x.meta > 0 && barra(x.feito, x.meta, `${porcento(x.feito, x.meta)} da meta`)}</span>${x.meta > 0 && html`<b>${porcento(x.feito, x.meta)}</b>`}</div></li>`)}</ul></section>
+    <div class="colunas"><section><div class="cabeca"><h2>Metas por pessoa</h2>${repete && html`<button class="botao" data-a="repetirMetas" data-mes="${m}">Repetir do mês passado</button>`}</div><ul class="gente-metas">${gente.map((x) => html`<li class="cartela" data-id="${x.p}"><header>${avatar(x.p)}<b class="cresce">${nome(x.p)}</b>${!x.saiu && html`<button class="botao" data-a="novaMeta" data-id="${x.p}" data-mes="${m}" aria-label="Adicionar meta para ${nome(x.p)}">${icone('mais')}Meta</button>`}</header>
+      ${x.metas.map((y) => linhaMeta(m, x.p, y))}${!x.metas.length && html`<p class="nota">Sem meta neste mês.</p>`}${x.feito > 0 && !x.metas.some((y) => y.tipo === 'valor') && html`<p class="nota">Vendeu ${reais(x.feito)} no mês.</p>`}</li>`)}</ul></section>
       ${cartaoFunil()}</div>
     ${grafico(m)}
     <h2>Vendas ganhas</h2>${fechadas.length ? html`<ul class="linhas folha">${fechadas.map((n) => html`<li><button data-a="abrirVenda" data-id="${n.id}"><span class="cresce"><b>${n.titulo}</b><small>${[contatoDe(n)?.nome, formatar(n.fechado)].filter(Boolean).join(', ')}</small></span><b>${reais(n.valor)}</b></button></li>`)}</ul>` : html`<p class="vazio">Nenhuma venda ganha neste mês.</p>`}`;
@@ -141,9 +157,13 @@ function cartaoFunil() {
     <ul class="fases">${por.map((x) => html`<li><span><b>${FASES[x.f]}</b> <small>${x.n} ${x.n === 1 ? 'venda' : 'vendas'}</small></span><b>${reais(x.v)}</b><div class="fio-fase"><i style="width:${(x.v / teto) * 100}%"></i></div></li>`)}</ul>
     <footer><p>${atrasados ? `${atrasados} ${atrasados === 1 ? 'retorno atrasado' : 'retornos atrasados'} no time` : 'Nenhum retorno atrasado'}</p><a class="link" href="#/vendas">Abrir funil</a></footer></section>`;
 }
+function minhasMetas(m) {
+  const l = metasDe(m, S.eu);
+  return l.length > 0 && html`<section class="cartela p-minhas"><header><h2>Suas metas em ${nomeMes(m, { month: 'long' })}</h2></header><div class="grade-metas">${l.map((x) => linhaMeta(m, S.eu, x))}</div></section>`;
+}
 export function painel() {
   const m = mesDe(hoje());
-  return { meta: cartaoMeta(m, true, true), numeros: numeros(m), funil: cartaoFunil(), grafico: grafico(m), retornos: retornos() };
+  return { meta: cartaoMeta(m, true, true), numeros: numeros(m), funil: cartaoFunil(), minhas: minhasMetas(m), grafico: grafico(m), retornos: retornos() };
 }
 // Retornos vencidos ou de hoje, com o seu nome.
 function retornos() {
@@ -203,7 +223,21 @@ export function janelaContato(c) {
 }
 
 export function janelaMetas(m = mesDe(hoje())) {
-  abrir(base(`Metas de ${nomeMes(m)}`, 'metas', html`data-mes="${m}"`, html`${campoValor('Meta do time', html`name="time"`, metaDe(m) || metaDe(andarMes(m, -1)))}
-    <fieldset class="metas-gente"><legend>Por pessoa (opcional)</legend>${S.pessoas.map((p) => campoValor(p.nome, html`name="p${p.id}"`, metaDe(m, p.id)))}</fieldset>`, 'Salvar metas'));
+  abrir(base(`Meta do time em ${nomeMes(m)}`, 'metas', html`data-mes="${m}"`, html`${campoValor('Quanto o time quer vender', html`name="time" autofocus`, metaDe(m) || metaDe(andarMes(m, -1)))}<p class="nota">Soma das vendas ganhas por todos. As metas de cada pessoa ficam em Metas por pessoa.</p>`, 'Salvar meta'));
 }
-export const lerMetas = (d) => [{ pessoa: null, valor: lerReais(d.time) }, ...S.pessoas.map((p) => ({ pessoa: p.id, valor: lerReais(d[`p${p.id}`]) }))];
+export function janelaMeta(m, p, tipo) {
+  const atual = tipo && metasDe(m, p).find((x) => x.tipo === tipo), usados = metasDe(m, p).map((x) => x.tipo);
+  // Já sugere um tipo que a pessoa ainda não tem.
+  const escolhido = tipo ?? Object.keys(TIPOS_META).find((t) => !usados.includes(t)) ?? 'valor';
+  abrir(base(`${atual ? 'Mudar meta' : 'Nova meta'} de ${pessoa(p).nome}`, 'meta', html`data-mes="${m}" data-id="${p}" data-tipo="${tipo ?? ''}"`, html`
+    <fieldset class="tipos-meta"><legend>O que vai ser medido em ${nomeMes(m, { month: 'long' })}</legend>${Object.entries(TIPOS_META).map(([k, t]) => html`<label><input type="radio" name="tipo" value="${k}" ${k === escolhido && 'checked'}><span><b>${t.nome}</b><small>${t.nota}</small></span></label>`)}</fieldset>
+    <label>Quanto até o fim do mês<span class="dinheiro"><i aria-hidden="true">R$</i><input name="valor" inputmode="decimal" autocomplete="off" maxlength="16" required placeholder="0" value="${atual && (tipo === 'valor' ? noCampo(atual.alvo) : atual.alvo)}"></span></label>
+    ${!atual && usados.length > 0 && html`<p class="nota">Se escolher um tipo que a pessoa já tem, a meta antiga é trocada.</p>`}`, atual ? 'Salvar' : 'Criar meta', atual && html`<button type="button" class="botao perigo" data-a="tirarMeta" data-id="${p}" data-tipo="${tipo}" data-mes="${m}">Tirar meta</button>`));
+}
+export function lerMeta(d, p, antigo) {
+  const n = d.tipo === 'valor' ? lerReais(d.valor) : Number(d.valor.trim().replace(/\.(?=\d{3}\b)/g, ''));
+  if (d.tipo !== 'valor' && !(Number.isInteger(n) && n >= 0 && n <= 100000)) throw new Error('Escreva a quantidade só com números, como 10.');
+  if (!n) throw new Error('A meta precisa ser maior que zero.');
+  return [...(antigo && antigo !== d.tipo ? [{ pessoa: p, tipo: antigo, valor: 0 }] : []), { pessoa: p, tipo: d.tipo, valor: n }];
+}
+export const metasDoMesAntes = (m) => S.metas.filter((x) => x.mes === andarMes(m, -1) && S.pessoas.some((p) => p.id === x.pessoa)).map((x) => ({ pessoa: x.pessoa, tipo: x.tipo ?? 'valor', valor: x.valor }));

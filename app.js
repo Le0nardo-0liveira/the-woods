@@ -1,13 +1,13 @@
 // Liga tudo: rotas, cliques, formulários, arrastar cartões e tempo real.
-import { S, html, chamar, carregar, limparDados, nome, projeto, hoje, somar, horarioLivre, minutos, relogio, paraData, paraTexto } from './base.js?v=d16f64b3a0';
-import { naNuvem, escutarNuvem } from './nuvem.js?v=d16f64b3a0';
-import { medir, fluir } from './fluido.js?v=d16f64b3a0';
-import { remendar } from './remendo.js?v=d16f64b3a0';
-import { adiantar } from './adiantar.js?v=d16f64b3a0';
-import { ligarAvisos, desligarAvisos, conferirAvisos } from './sino.js?v=d16f64b3a0';
-import * as T from './telas.js?v=d16f64b3a0';
-import * as D from './dialogos.js?v=d16f64b3a0';
-import * as V from './vendas.js?v=d16f64b3a0';
+import { S, html, chamar, carregar, limparDados, nome, projeto, hoje, somar, horarioLivre, minutos, relogio, paraData, paraTexto } from './base.js?v=6991f96aac';
+import { naNuvem, escutarNuvem } from './nuvem.js?v=6991f96aac';
+import { medir, fluir } from './fluido.js?v=6991f96aac';
+import { remendar } from './remendo.js?v=6991f96aac';
+import { adiantar } from './adiantar.js?v=6991f96aac';
+import { ligarAvisos, desligarAvisos, conferirAvisos } from './sino.js?v=6991f96aac';
+import * as T from './telas.js?v=6991f96aac';
+import * as D from './dialogos.js?v=6991f96aac';
+import * as V from './vendas.js?v=6991f96aac';
 
 const app = document.getElementById('app');
 const avisos = document.getElementById('avisos');
@@ -293,6 +293,10 @@ const acoes = {
   abrirContato: (el) => V.janelaContato(achar('contatos', num(el))),
   excluirContato: (el) => { const c = achar('contatos', num(el)); D.confirmar('Excluir contato?', `${c.nome} sai da lista. As vendas continuam, sem cliente. Não dá para desfazer.`, 'Excluir', () => fazer('contato.excluir', { id: c.id })); },
   definirMetas: () => V.janelaMetas(vendas.mes ?? undefined),
+  novaMeta: (el) => V.janelaMeta(el.dataset.mes, num(el)),
+  editarMeta: (el) => V.janelaMeta(el.dataset.mes, num(el), el.dataset.tipo),
+  tirarMeta: async (el) => { await fazer('meta.definir', { mes: el.dataset.mes, metas: [{ pessoa: num(el), tipo: el.dataset.tipo, valor: 0 }] }); D.fechar(); avisar('Meta tirada.'); },
+  repetirMetas: async (el) => { await fazer('meta.definir', { mes: el.dataset.mes, metas: V.metasDoMesAntes(el.dataset.mes) }); avisar('Metas do mês passado repetidas.'); },
   andarMes: (el) => { vendas.mes = el.dataset.m; desenhar(); },
 
   pedirTarefa: () => D.janelaPedido({ projeto: projetoAberto() }),
@@ -395,7 +399,8 @@ const formularios = {
   venda: (d) => salvar('negocio.criar', { ...d, ...V.lerCliente(d.cliente), cliente: V.lerCliente(d.cliente).cliente ?? '', valor: V.lerReais(d.valor) }),
   registro: async (d, f) => { if (d.texto.trim()) { f.reset(); await fazer('registro.criar', { ...d, negocio: num(f, 'negocio') }); } },
   contato: (d, f) => salvar(f.dataset.id ? 'contato.editar' : 'contato.criar', { ...d, id: num(f) }),
-  metas: (d, f) => salvar('meta.definir', { mes: f.dataset.mes, metas: V.lerMetas(d) }),
+  metas: (d, f) => salvar('meta.definir', { mes: f.dataset.mes, metas: [{ pessoa: null, valor: V.lerReais(d.time) }] }),
+  meta: (d, f) => salvar('meta.definir', { mes: f.dataset.mes, metas: V.lerMeta(d, num(f), f.dataset.tipo) }),
   pedido: async (d) => { await salvar('pedido.criar', { ...d, tipo: 'tarefa' }); avisar('Pedido enviado.'); },
   remarcar: (d, f) => salvar('pedido.responder', { ...d, id: num(f), resposta: 'remarcar' }),
 };

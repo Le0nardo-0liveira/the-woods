@@ -2,8 +2,8 @@
 import {
   S, html, icone, avatar, prazo, nome, pessoa, projeto, etapasDe, cartoesDe, pronto, progresso, inicioDa, dataImpossivel,
   eventosDe, eventosEm, naLista, itensDe, falasDe, choques, hoje, somar, formatar, segunda, paraData, minutos, perto, faz,
-} from './base.js?v=d16f64b3a0';
-import { arvore } from './arvores.js?v=d16f64b3a0';
+} from './base.js?v=6991f96aac';
+import { arvore } from './arvores.js?v=6991f96aac';
 
 export const ETIQUETAS = { design: 'Design', front: 'Front', back: 'Back', conteudo: 'Conteúdo', erro: 'Erro' };
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
@@ -98,6 +98,7 @@ export function telaHoje(v) {
   <div class="painel">
     ${v.meta}
     ${cartela('Agenda de hoje', agenda.length ? html`<ol class="agenda">${agenda.map((e) => html`<li><button class="${e === vem && 'vem'}" data-a="abrirEvento" data-id="${e.id}"><time>${e.inicio}</time><span class="cresce"><b>${e.titulo}</b><small>${e === vem && e.inicio <= relogio ? 'Agora, ' : ''}até ${e.fim}</small></span><span class="gente">${e.pessoas.slice(0, 3).map((p) => avatar(p, 'p'))}</span></button></li>`)}</ol>` : html`<p class="vazio">Dia livre de reuniões.</p>`, 'p-agenda', html`<a class="link" href="#/calendario">Ver tudo</a>`)}
+    ${v.minhas}
     ${v.numeros}
     ${vez.length > 0 && html`<section class="p-tudo pedir"><h2>Esperando você</h2><div class="grade pedidos">${vez.map(pedido)}</div></section>`}
     ${cartela('Suas tarefas', html`${porData.length ? porData.map((g) => html`<h3 class="quando ${g.tom}">${g.nome}</h3><ul class="linhas">${g.itens.map(linhaTarefa)}</ul>`) : html`<p class="vazio">Nada com seu nome agora.</p>`}${v.retornos}`, 'p-tarefas')}
