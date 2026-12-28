@@ -1,5 +1,5 @@
 // Mostra o resultado na hora, antes de o servidor responder. Se ele recusar, tudo volta como estava.
-import { S, indexar } from './base.js?v=5b10658a6e';
+import { S, indexar, hoje } from './base.js?v=e235e97df0';
 
 let provisorio = 0;
 const acha = (lista, id) => S[lista].find((x) => x.id === Number(id));
@@ -40,6 +40,18 @@ const previsoes = {
     const a = mudar(c, { lista: Number(d.lista) }), b = trocarLista('cartoes', outros);
     return () => { a(); b(); };
   },
+  'negocio.mover': (d) => {
+    const n = acha('negocios', d.id);
+    if (!n) return null;
+    const outros = S.negocios.filter((x) => x !== n);
+    const i = d.antes ? outros.findIndex((x) => x.id === Number(d.antes)) : -1;
+    outros.splice(i < 0 ? outros.length : i, 0, n);
+    const fechou = ['ganho', 'perdido'].includes(d.fase);
+    const a = mudar(n, { fase: d.fase, fechado: d.fase === n.fase ? n.fechado : fechou ? hoje() : null }), b = trocarLista('negocios', outros);
+    return () => { a(); b(); };
+  },
+  'negocio.excluir': (d) => tirar('negocios', [Number(d.id)]),
+  'registro.criar': (d) => por('registros', { negocio: Number(d.negocio), pessoa: S.eu, tipo: d.tipo, texto: d.texto.trim(), quando: Date.now() }),
   // Só a troca de situação: o formulário da etapa espera a resposta, porque pode ser recusado.
   'etapa.editar': (d) => ('nome' in d ? null : mudar(acha('etapas', d.id), { status: d.status })),
   'pedido.responder': (d) => (d.resposta === 'remarcar' ? null : mudar(acha('pedidos', d.id), { status: d.resposta, vez: null })),

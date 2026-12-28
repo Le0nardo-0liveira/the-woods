@@ -2,38 +2,49 @@
 import {
   S, html, icone, avatar, prazo, nome, pessoa, projeto, etapasDe, cartoesDe, pronto, progresso, inicioDa, dataImpossivel,
   eventosDe, eventosEm, naLista, itensDe, falasDe, choques, hoje, somar, formatar, segunda, paraData, minutos, perto, faz,
-} from './base.js?v=5b10658a6e';
-import { arvore, mata } from './arvores.js?v=5b10658a6e';
+} from './base.js?v=e235e97df0';
+import { arvore } from './arvores.js?v=e235e97df0';
 
 export const ETIQUETAS = { design: 'Design', front: 'Front', back: 'Back', conteudo: 'Conteúdo', erro: 'Erro' };
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 const maiuscula = (s) => s[0].toUpperCase() + s.slice(1);
 
 // ---------- entrada ----------
-export function entrada({ demo, codigo }, modo) {
+const MARCA = html`<svg class="simbolo" viewBox="0 0 32 28" aria-hidden="true"><path d="M12 3 4 25h16z"/><path d="M22 10l-7 15h14z"/></svg>`;
+const cabeca = (t, s) => html`${MARCA}<h1>${t}</h1><p>${s}</p>`;
+const campoNome = (c) => html`<label>Nome<input name="nome" value="${c?.nome}" required maxlength="40" autocomplete="name"></label>
+  <label>O que você faz no time<input name="funcao" value="${c?.funcao}" maxlength="40" placeholder="Design, front, back…"></label>`;
+// Código da equipe em duas cápsulas. O campo de verdade fica por cima, transparente: colar, apagar e leitor de tela funcionam como em qualquer campo.
+const VAGAS = 8, VAGAS_MAX = 12;
+export function capsulas(v) {
+  const letras = [...v], n = Math.max(VAGAS, letras.length + (letras.length % 2)), meio = n / 2;
+  const vaga = (i) => html`<i class="${i === letras.length ? 'vez' : ''}">${letras[i] ?? html`<u></u>`}</i>`;
+  const grupo = (de) => html`<span>${Array.from({ length: meio }, (_, k) => vaga(de + k))}</span>`;
+  return html`${grupo(0)}<b></b>${grupo(meio)}`;
+}
+export const codigoLongo = (v) => [...v].length > VAGAS_MAX;
+const campoCodigo = html`<div class="codigo"><input id="codigo-entrada" name="codigo" data-i="codigo" aria-label="Código da equipe" required maxlength="60" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><div class="capsulas" aria-hidden="true">${capsulas('')}</div></div>`;
+
+export function entrada({ demo, codigo }, modo, conta) {
   const criar = modo === 'criar';
-  const nova = modo === 'nova';
-  return html`<main class="entrada">
-    <div class="paisagem">${mata()}<p class="lema">Cada projeto cresce<br>à vista do time.</p></div>
-    <section class="porta">
-      <h1>The Woods</h1>
-      ${demo
-    ? html`<p>Escolha quem você é nesta demonstração. Abra outra janela anônima com outra pessoa para ver as mudanças ao vivo.</p>
+  const corpo = demo
+    ? html`${cabeca('The Woods', 'Escolha quem você é nesta demonstração.')}
         <div class="quem">${demo.map((p) => html`<button data-a="demo" data-id="${p.id}"><span class="avatar c${p.cor} g" aria-hidden="true">${p.nome[0]}</span><b>${p.nome}</b><small>${p.funcao}</small></button>`)}</div>
         <p class="nota">Pessoas e projetos são exemplos. Nada é salvo ao fechar o servidor.</p>`
-    : nova ? html`<p>Escolha sua senha nova. Este link vale uma vez.</p><form data-f="redefinir"><label>Senha nova<input name="senha" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label><p class="erro" role="alert"></p><button class="botao forte">Salvar e entrar</button></form>`
-    : modo === 'time' ? html`<p>Sua conta está pronta. Falta entrar no time.</p><form data-f="participar"><label>Nome<input name="nome" required maxlength="40" autocomplete="name"></label><label>O que você faz no time<input name="funcao" maxlength="40" placeholder="Design, front, back…"></label><label>Código da equipe<input name="codigo" required autocomplete="off"></label><p class="erro" role="alert"></p><button class="botao forte">Entrar no time</button></form><button class="link" data-a="sair">Usar outra conta</button>`
-    : html`<form data-f="${criar ? 'cadastrar' : 'entrar'}">
-        ${criar && html`<label>Nome<input name="nome" required maxlength="40" autocomplete="name"></label>
-          <label>O que você faz no time<input name="funcao" maxlength="40" placeholder="Design, front, back…"></label>`}
-        <label>E-mail<input name="email" type="email" required maxlength="120" autocomplete="username"></label>
-        <label>Senha<input name="senha" type="password" required minlength="${criar ? 8 : 1}" maxlength="72" autocomplete="${criar ? 'new-password' : 'current-password'}"></label>
-        ${criar && codigo && html`<label>Código da equipe<input name="codigo" required autocomplete="off"></label>`}
-        <p class="erro" role="alert"></p>
-        <button class="botao forte">${criar ? 'Criar conta' : 'Entrar'}</button>
-      </form>
-      <button class="link" data-a="modoEntrada" data-modo="${criar ? 'entrar' : 'criar'}">${criar ? 'Já tenho conta' : 'Criar uma conta'}</button>${!criar && html`<p class="nota">Esqueceu a senha? Peça um link novo a quem administra o time.</p>`}`}
-    </section></main>`;
+    : modo === 'nova' ? html`${cabeca('Escolha sua senha nova', 'Este link vale uma vez.')}<form data-f="redefinir"><label>Senha nova<input name="senha" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label><p class="erro" role="alert"></p><button class="botao forte">Salvar e entrar</button></form>`
+    : modo === 'codigo' || modo === 'time' ? html`${cabeca('Digite o código da equipe', conta?.email ? html`Falta só isto para entrar como<br><b>${conta.email}</b>` : 'Sua conta está pronta. Falta entrar no time.')}
+        <form data-f="${modo === 'time' ? 'participar' : 'cadastrar'}">${modo === 'time' && !conta && campoNome()}${campoCodigo}<p class="erro" role="alert"></p><button class="botao forte">Entrar no time</button></form>
+        <div class="pe"><button class="link" data-a="colarCodigo">${icone('colar')}Colar código</button>${modo === 'time' ? html`<button class="link fraco" data-a="sair">Usar outra conta</button>` : html`<button class="link fraco" data-a="modoEntrada" data-modo="criar">Voltar</button>`}</div>
+        <p class="nota">Não tem o código? Peça a quem administra o time.</p>`
+    : html`${cabeca(criar ? 'Crie sua conta' : 'Entre na sua conta', criar ? 'Depois, é só o código da equipe.' : 'Use seu e-mail e sua senha.')}
+        <form data-f="${criar && codigo ? 'conta' : criar ? 'cadastrar' : 'entrar'}">${criar && campoNome(conta)}
+          <label>E-mail<input name="email" type="email" value="${criar && conta?.email}" required maxlength="120" autocomplete="username"></label>
+          <label>Senha<input name="senha" type="password" required minlength="${criar ? 8 : 1}" maxlength="72" autocomplete="${criar ? 'new-password' : 'current-password'}" placeholder="${criar && '8 letras ou mais'}"></label>
+          <p class="erro" role="alert"></p>
+          <button class="botao forte">${criar ? 'Continuar' : 'Entrar'}</button></form>
+        <div class="pe"><button class="link" data-a="modoEntrada" data-modo="${criar ? 'entrar' : 'criar'}">${criar ? 'Já tenho conta' : 'Criar uma conta'}</button></div>
+        ${!criar && html`<p class="nota">Esqueceu a senha? Peça um link novo a quem administra o time.</p>`}`;
+  return html`<main class="entrada"><section class="porta">${corpo}</section></main>`;
 }
 
 // ---------- moldura ----------
@@ -41,7 +52,7 @@ export const minhaVez = () => S.pedidos.filter((p) => p.status === 'aberto' && p
 export function moldura(rota, tela) {
   const n = minhaVez().length;
   const aba = rota.startsWith('projeto') ? 'projetos' : rota;
-  const itens = [['hoje', 'Hoje'], ['projetos', 'Projetos'], ['calendario', 'Calendário'], ['pedidos', 'Pedidos']];
+  const itens = [['hoje', 'Hoje'], ['projetos', 'Projetos'], ['vendas', 'Vendas'], ['calendario', 'Calendário'], ['pedidos', 'Pedidos']];
   return html`<a class="pular" href="#conteudo" data-a="pular">Ir para o conteúdo</a>
   <aside class="lado">
     <a class="marca" href="#/hoje"><svg viewBox="0 0 32 28" aria-hidden="true"><path d="M12 3 4 25h16z"/><path d="M22 10l-7 15h14z"/></svg>The Woods</a>
@@ -68,7 +79,7 @@ const linhaTarefa = (x) => (x.status
   ? html`<li><a href="#/projeto/${x.projeto}"><span class="ponto ${inicioDa(x).tipo}"></span><span class="cresce"><b>${x.nome}</b><small>${projeto(x.projeto).nome}. ${inicioDa(x).texto}</small></span>${prazo(x.entrega)}</a></li>`
   : html`<li class="tarefa ${pronto(x) && 'feita'}" data-id="${x.id}"><button class="concluir" data-a="concluir" data-id="${x.id}" role="checkbox" aria-checked="${String(pronto(x))}" aria-label="Concluir: ${x.titulo}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg></button><button data-a="abrirCartao" data-id="${x.id}"><span class="cresce"><b>${x.titulo}</b><small>${projeto(x.projeto).nome}</small></span>${prazo(x.entrega, pronto(x))}</button></li>`);
 
-export function telaHoje() {
+export function telaHoje(retornos) {
   const h = new Date().getHours();
   const vez = minhaVez();
   const agenda = eventosDe(S.eu, hoje());
@@ -84,6 +95,7 @@ export function telaHoje() {
   <div class="colunas">
     <div>
       ${vez.length > 0 && html`<section><h2>Esperando você</h2><div class="pilha">${vez.map(pedido)}</div></section>`}
+      ${retornos}
       <section><h2>Suas tarefas</h2>
         ${porData.length ? porData.map((g) => html`<h3 class="quando ${g.tom}">${g.nome}</h3><ul class="linhas">${g.itens.map(linhaTarefa)}</ul>`)
     : html`<p class="vazio">Nada com seu nome agora.</p>`}</section>
@@ -115,7 +127,7 @@ export function telaProjetos() {
       <footer><span>${g.feitos} de ${g.total} prontos</span><span class="gente">${gente.map((x) => avatar(x, 'p'))}</span></footer></div></a>`;
   };
   const ativos = S.projetos.filter((p) => !p.arquivado), velhos = S.projetos.filter((p) => p.arquivado);
-  return html`<header class="titulo"><div><h1>Projetos</h1><p>Uma pasta por projeto, com entregas, quadro e atividade.</p></div><button class="botao" data-a="novoProjeto">Novo projeto</button></header>
+  return html`<header class="titulo"><div><h1>Projetos</h1></div><button class="botao" data-a="novoProjeto">Novo projeto</button></header>
     ${ativos.length ? html`<div class="grade">${ativos.map(cartao)}</div>` : html`<p class="vazio">Nenhum projeto ainda.</p>`}
     ${velhos.length > 0 && html`<h2>Arquivados</h2><div class="grade velhos">${velhos.map(cartao)}</div>`}`;
 }
@@ -184,12 +196,12 @@ export function telaCalendario(c) {
   const seg = segunda(c.data);
   const mes = formatar(c.data, { month: 'long', year: 'numeric' });
   const t = c.modo === 'mes' ? mes : c.modo === 'semana' ? `${formatar(seg)} a ${formatar(somar(seg, 6))}` : formatar(c.data, { weekday: 'long', day: 'numeric', month: 'long' });
-  return html`<header class="titulo"><div><h1>Calendário</h1><p>Todo mundo vê quem está ocupado e quando.</p></div><button class="botao" data-a="novaReuniao">Marcar reunião</button></header>
+  return html`<header class="titulo"><div><h1>Calendário</h1></div><button class="botao" data-a="novaReuniao">Marcar reunião</button></header>
     <div class="ferramentas"><div class="passo"><button class="so-icone" data-a="calAndar" data-n="-1" aria-label="Voltar">${icone('antes')}</button><button class="botao" data-a="calHoje">Hoje</button><button class="so-icone" data-a="calAndar" data-n="1" aria-label="Avançar">${icone('depois')}</button></div>
       <h2 aria-live="polite">${maiuscula(t)}</h2>
       <div class="troca" role="group" aria-label="Visão">${[['equipe', 'Equipe'], ['semana', 'Semana'], ['mes', 'Mês']].map(([k, n]) => html`<button data-a="calModo" data-modo="${k}" aria-pressed="${c.modo === k}">${n}</button>`)}</div></div>
     ${c.modo !== 'equipe' && html`<div class="filtro" role="group" aria-label="Mostrar pessoas">${S.pessoas.map((p) => html`<button data-a="calPessoa" data-id="${p.id}" aria-pressed="${!c.ocultos.has(p.id)}">${avatar(p.id, 'p')}${nome(p.id)}</button>`)}</div>`}
-    ${c.modo === 'mes' ? mesInteiro(c) : c.modo === 'semana' ? semana(c, seg) : equipe(c.data)}`;
+    ${c.modo === 'mes' ? mesInteiro(c) : c.modo === 'semana' ? html`${semanaEmLista(c, seg)}${semana(c, seg)}` : equipe(c.data)}`;
 }
 const visiveis = (c, data) => eventosEm(data).filter((e) => e.pessoas.some((p) => !c.ocultos.has(p)));
 const corDe = (e) => (e.urgente ? 'urgente' : e.pessoas.length > 2 ? 'grupo' : `c${pessoa(e.pessoas[0])?.cor}`);
@@ -226,10 +238,12 @@ const curto = (e) => minutos(e.fim) - minutos(e.inicio) < 60 && 'curto';
 const HORAS = Array.from({ length: (FIM_DIA - INICIO_DIA) / 60 }, (_, i) => INICIO_DIA / 60 + i);
 function semana(c, seg) {
   const ds = Array.from({ length: 7 }, (_, i) => somar(seg, i));
-  return html`<div class="rolagem" data-rola="semana"><div class="semana"><div class="cab"></div>${ds.map((d) => html`<button class="cab ${d === hoje() && 'hoje'}" data-a="calDia" data-data="${d}">${formatar(d, { weekday: 'short' })}<b>${+d.slice(8)}</b></button>`)}
+  return html`<div class="rolagem deitado" data-rola="semana"><div class="semana"><div class="cab"></div>${ds.map((d) => html`<button class="cab ${d === hoje() && 'hoje'}" data-a="calDia" data-data="${d}">${formatar(d, { weekday: 'short' })}<b>${+d.slice(8)}</b></button>`)}
     <div class="horas" aria-hidden="true">${HORAS.map((h) => html`<span>${h}h</span>`)}</div>
     ${ds.map((d) => html`<div class="coluna" data-novo="${d}">${emColunas(visiveis(c, d)).map(({ e, col, n }) => { const f = faixa(e.inicio, e.fim); return html`<button class="bloco ${corDe(e)} ${curto(e)}" style="top:${f.a}%;height:${f.t}%;left:${(col / n) * 100}%;width:${100 / n}%" data-a="abrirEvento" data-id="${e.id}" title="${e.titulo}, ${e.inicio} a ${e.fim}: ${e.pessoas.map(nome).join(', ')}"><b>${e.titulo}</b><small>${e.inicio} a ${e.fim}</small></button>`; })}${d === hoje() && agora('top')}</div>`)}</div></div>`;
 }
+// No celular a semana vira uma lista de dias: sete colunas não cabem sem rolar para o lado.
+const semanaEmLista = (c, seg) => html`<ol class="em-pe folha dias-lista">${Array.from({ length: 7 }, (_, i) => somar(seg, i)).map((d) => { const evs = visiveis(c, d); return html`<li class="${d === hoje() && 'hoje'}"><button class="dia-nome" data-a="calDia" data-data="${d}" aria-label="Ver equipe em ${formatar(d, { day: 'numeric', month: 'long' })}">${formatar(d, { weekday: 'short' })}<b>${+d.slice(8)}</b></button><div>${evs.length ? evs.map((e) => html`<button class="linha-evento ${corDe(e)}" data-a="abrirEvento" data-id="${e.id}"><time>${e.inicio}</time><span class="cresce">${e.titulo}</span></button>`) : html`<small>Livre</small>`}</div></li>`; })}</ol>`;
 const agora = (lado) => { const d = new Date(), m = d.getHours() * 60 + d.getMinutes(); return m > INICIO_DIA && m < FIM_DIA && html`<i class="agora" style="${lado}:${pct(m)}%"></i>`; };
 
 // No celular: pessoas lado a lado e o dia descendo, para caber todo mundo sem rolar para o lado.
@@ -278,13 +292,13 @@ export function pedido(p) {
 }
 export function telaPedidos(f) {
   const quem = { mim: (p) => p.para === S.eu || p.vez === S.eu, eu: (p) => p.de === S.eu, todos: () => true }[f.quem];
-  const lista = S.pedidos.filter((p) => quem(p) && (f.tipo === 'tudo' || p.tipo === f.tipo));
+  const lista = S.pedidos.filter((p) => quem(p) && (f.tipo === 'tudo' || p.tipo === f.tipo || !S.pedidos.some((x) => x.tipo === 'reuniao')));
   const abertos = lista.filter((p) => !resolvido(p)).sort((a, b) => b.urgente - a.urgente || b.id - a.id);
   const fim = lista.filter((p) => !abertos.includes(p));
   const apagaveis = fim.filter(possoApagar);
   const troca = (chave, ops, rotulo) => html`<div class="troca" role="group" aria-label="${rotulo}">${ops.map(([k, t]) => html`<button data-a="filtrarPedidos" data-chave="${chave}" data-v="${k}" aria-pressed="${f[chave] === k}">${t}</button>`)}</div>`;
-  return html`<header class="titulo"><div><h1>Pedidos</h1><p>Quem pediu, quem vai fazer e em que pé está.</p></div><div class="par"><button class="botao" data-a="pedirTarefa">Pedir tarefa</button><button class="botao" data-a="pedirReuniao">Pedir reunião</button></div></header>
-    <div class="ferramentas">${troca('quem', [['mim', 'Para mim'], ['eu', 'Que eu fiz'], ['todos', 'Do time']], 'De quem')}${troca('tipo', [['tudo', 'Tudo'], ['tarefa', 'Tarefas'], ['reuniao', 'Reuniões']], 'Tipo')}</div>
+  return html`<header class="titulo"><div><h1>Pedidos</h1></div><div class="par"><button class="botao" data-a="pedirTarefa">Pedir tarefa</button></div></header>
+    <div class="ferramentas">${troca('quem', [['mim', 'Para mim'], ['eu', 'Que eu fiz'], ['todos', 'Do time']], 'De quem')}${S.pedidos.some((p) => p.tipo === 'reuniao') && troca('tipo', [['tudo', 'Tudo'], ['tarefa', 'Tarefas'], ['reuniao', 'Reuniões']], 'Tipo')}</div>
     ${abertos.length ? html`<div class="grade pedidos">${abertos.map(pedido)}</div>` : html`<p class="vazio">Nenhum pedido em aberto aqui.</p>`}
     ${fim.length > 0 && html`<div class="cabeca resolvidos"><h2>Resolvidos</h2>${apagaveis.length > 0 && html`<button class="botao" data-a="apagarPedidos" data-ids="${apagaveis.map((p) => p.id).join(',')}">Apagar resolvidos</button>`}</div><div class="grade pedidos passados">${fim.map(pedido)}</div>`}`;
 }

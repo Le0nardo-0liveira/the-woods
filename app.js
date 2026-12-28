@@ -1,32 +1,34 @@
 // Liga tudo: rotas, cliques, formulários, arrastar cartões e tempo real.
-import { S, html, chamar, carregar, limparDados, nome, projeto, hoje, somar, horarioLivre, minutos, relogio, paraData, paraTexto } from './base.js?v=5b10658a6e';
-import { naNuvem, escutarNuvem } from './nuvem.js?v=5b10658a6e';
-import { medir, fluir } from './fluido.js?v=5b10658a6e';
-import { remendar } from './remendo.js?v=5b10658a6e';
-import { adiantar } from './adiantar.js?v=5b10658a6e';
-import { ligarAvisos, desligarAvisos, conferirAvisos } from './sino.js?v=5b10658a6e';
-import * as T from './telas.js?v=5b10658a6e';
-import * as D from './dialogos.js?v=5b10658a6e';
+import { S, html, chamar, carregar, limparDados, nome, projeto, hoje, somar, horarioLivre, minutos, relogio, paraData, paraTexto } from './base.js?v=e235e97df0';
+import { naNuvem, escutarNuvem } from './nuvem.js?v=e235e97df0';
+import { medir, fluir } from './fluido.js?v=e235e97df0';
+import { remendar } from './remendo.js?v=e235e97df0';
+import { adiantar } from './adiantar.js?v=e235e97df0';
+import { ligarAvisos, desligarAvisos, conferirAvisos } from './sino.js?v=e235e97df0';
+import * as T from './telas.js?v=e235e97df0';
+import * as D from './dialogos.js?v=e235e97df0';
+import * as V from './vendas.js?v=e235e97df0';
 
 const app = document.getElementById('app');
 const avisos = document.getElementById('avisos');
 let tokenSenha = /^#\/senha\/([\w-]+)$/.exec(location.hash)?.[1] ?? null;
-let inicio = null, modoEntrada = 'entrar', parar = null, arrastando = null, pendente = false;
+let inicio = null, modoEntrada = 'entrar', conta = null, parar = null, arrastando = null, pendente = false;
 const cal = { modo: matchMedia('(max-width: 760px)').matches ? 'equipe' : 'semana', data: hoje(), ocultos: new Set() };
+const vendas = { quem: 'todos', busca: '', mes: null };
 const filtro = { quem: 'mim', tipo: 'tudo' };
 
 // ---------- desenhar ----------
 function rota() {
   const [, pagina = 'hoje', id, aba = ''] = location.hash.split('/');
-  return { pagina: pagina || 'hoje', id: Number(id), aba };
+  return { pagina: pagina || 'hoje', id: Number(id), sub: id ?? '', aba };
 }
 let desenhado = 0;
 function desenhar() {
   desenhado = Date.now();
-  if (!S) { app.innerHTML = T.entrada(inicio, tokenSenha ? 'nova' : modoEntrada); return; }
+  if (!S) { app.innerHTML = T.entrada(inicio, tokenSenha ? 'nova' : modoEntrada, conta); if (['codigo', 'time'].includes(modoEntrada) && matchMedia('(hover: hover)').matches) document.getElementById('codigo-entrada')?.focus(); return; }
   const r = rota();
   const tela = r.pagina === 'projetos' ? T.telaProjetos() : r.pagina === 'projeto' ? T.telaProjeto(r.id, r.aba)
-    : r.pagina === 'calendario' ? T.telaCalendario(cal) : r.pagina === 'pedidos' ? T.telaPedidos(filtro) : T.telaHoje();
+    : r.pagina === 'calendario' ? T.telaCalendario(cal) : r.pagina === 'pedidos' ? T.telaPedidos(filtro) : r.pagina === 'vendas' ? V.telaVendas(r.sub, vendas) : T.telaHoje(V.retornos());
   // Guarda foco e rolagem, para a tela não "pular" quando chega uma novidade.
   const foco = document.activeElement?.id;
   const rolagens = [...app.querySelectorAll('[data-rola]')].map((e) => [e.dataset.rola, e.scrollLeft, e.scrollTop]);
@@ -180,6 +182,7 @@ async function encerrar() {
   parar = null;
   D.fechar();
   limparDados();
+  conta = null;
   modoEntrada = 'entrar';
   inicio = await chamar('inicio');
   desenhar();
@@ -193,6 +196,11 @@ const acoes = {
   demo: async (el) => { await chamar('demo', { id: num(el) }); await comecar(); },
   modoEntrada: (el) => { modoEntrada = el.dataset.modo; desenhar(); },
   avisosAparelho: async (el) => { try { await (el.dataset.v ? ligarAvisos() : desligarAvisos()); } finally { D.verAvisos(); } },
+  colarCodigo: async () => {
+    const c = document.getElementById('codigo-entrada');
+    c.focus();
+    try { c.value = (await navigator.clipboard.readText()).trim().slice(0, 60); verCodigo(c); } catch { avisar('Toque no campo e escolha Colar.'); }
+  },
   sair: async () => { await desligarAvisos().catch(() => {}); await chamar('sair', {}); await encerrar(); },
   pular: () => document.getElementById('conteudo').focus(),
   fechar: D.fechar,
@@ -224,6 +232,14 @@ const acoes = {
   novoProjeto: () => D.janelaProjeto(),
   editarProjeto: (el) => D.janelaProjeto(projeto(num(el))),
   arquivar: async (el) => { await fazer('projeto.editar', { id: num(el), arquivado: !!el.dataset.v }); D.fechar(); },
+  excluirProjeto: (el) => {
+    const p = projeto(num(el)), n = S.cartoes.filter((c) => c.projeto === p.id).length, e = S.etapas.filter((x) => x.projeto === p.id).length;
+    D.confirmar(`Apagar ${p.nome}?`, `Somem para o time todo: ${e} ${e === 1 ? 'etapa' : 'etapas'}, ${n} ${n === 1 ? 'cartão' : 'cartões'}, conversas e atividade. As reuniões continuam no calendário. Não dá para desfazer. Para só guardar, use Arquivar.`, 'Apagar projeto', async () => {
+      await fazer('projeto.excluir', { id: p.id });
+      if (projetoAberto() === p.id) location.hash = '#/projetos';
+      avisar(`${p.nome} foi apagado.`);
+    });
+  },
   novaEtapa: (el) => D.janelaEtapa(num(el)),
   editarEtapa: (el) => { const e = achar('etapas', num(el)); D.janelaEtapa(e.projeto, e); },
   excluirEtapa: (el) => { const id = num(el); D.confirmar('Excluir etapa?', `A etapa ${achar('etapas', id).nome} será apagada. Não dá para desfazer.`, 'Excluir', () => fazer('etapa.excluir', { id })); },
@@ -254,8 +270,24 @@ const acoes = {
     D.verAgenda();
   },
 
-  pedirTarefa: () => D.janelaPedido('tarefa', { projeto: rota().pagina === 'projeto' ? rota().id : null }),
-  pedirReuniao: () => D.janelaPedido('reuniao', { projeto: rota().pagina === 'projeto' ? rota().id : null }),
+  // ---------- vendas ----------
+  novaVenda: (el) => V.janelaVenda(num(el, 'contato')),
+  abrirVenda: (el) => V.verVenda(num(el)),
+  avancarVenda: async (el) => {
+    const n = achar('negocios', num(el)), de = n.fase, para = V.seguinte(de);
+    await fazer('negocio.mover', { id: n.id, fase: para });
+    avisar(para === 'ganho' ? `Venda ganha: ${V.reais(n.valor)}.` : `${n.titulo} foi para ${V.FASES[para]}.`, false, { texto: 'Desfazer', acao: () => fazer('negocio.mover', { id: n.id, fase: de }).catch(mostrarErro) });
+  },
+  excluirVenda: (el) => { const n = achar('negocios', num(el)); D.confirmar('Excluir venda?', `“${n.titulo}” será apagada com o histórico${n.fase === 'ganho' ? ' e sai da meta do mês' : ''}. Não dá para desfazer.`, 'Excluir', () => fazer('negocio.excluir', { id: n.id })); },
+  vendaVirarProjeto: (el) => { const n = achar('negocios', num(el)), c = S.contatos.find((x) => x.id === n.contato); D.janelaProjeto(undefined, { nome: n.titulo.slice(0, 80), cliente: c ? c.empresa || c.nome : '' }); },
+  filtrarVendas: (el) => { vendas.quem = el.dataset.v; desenhar(); },
+  novoContato: () => V.janelaContato(),
+  abrirContato: (el) => V.janelaContato(achar('contatos', num(el))),
+  excluirContato: (el) => { const c = achar('contatos', num(el)); D.confirmar('Excluir contato?', `${c.nome} sai da lista. As vendas continuam, sem cliente. Não dá para desfazer.`, 'Excluir', () => fazer('contato.excluir', { id: c.id })); },
+  definirMetas: () => V.janelaMetas(vendas.mes ?? undefined),
+  andarMes: (el) => { vendas.mes = el.dataset.m; desenhar(); },
+
+  pedirTarefa: () => D.janelaPedido({ projeto: projetoAberto() }),
   remarcar: (el) => D.janelaRemarcar(achar('pedidos', num(el))),
   responder: (el) => fazer('pedido.responder', { id: num(el), resposta: el.dataset.r }),
   apagarPedidos: (el) => {
@@ -291,20 +323,31 @@ function mostrarErro(erro, el) {
   if (lugar) lugar.textContent = erro.message; else avisar(erro.message, true);
 }
 
+// Desenha nas cápsulas o que está no campo. Código longo demais aparece como texto comum.
+function verCodigo(c) {
+  const caixa = c.closest('.codigo');
+  caixa.classList.toggle('longo', T.codigoLongo(c.value));
+  caixa.querySelector('.capsulas').innerHTML = T.capsulas(c.value);
+}
+
 // ---------- formulários ----------
 const formularios = {
   entrar: async (d) => { await chamar('entrar', d); await comecar(); },
+  // Primeiro os dados da conta, depois o código da equipe. A senha fica só na memória, até a conta ser criada.
+  conta: (d) => { conta = d; modoEntrada = 'codigo'; desenhar(); },
   cadastrar: async (d) => {
-    try { await chamar('cadastrar', d); } catch (e) {
-      // A conta foi criada, mas o código não conferiu: pede só o código.
-      if (!naNuvem || !/Código da equipe/.test(e.message)) throw e;
-      modoEntrada = 'time';
-      desenhar();
+    const dados = { ...conta, ...d };
+    try { await chamar('cadastrar', dados); } catch (e) {
+      const codigoErrado = /Código da equipe/.test(e.message);
+      // Na internet a conta já foi criada: falta só acertar o código. Outro erro volta para os dados da conta.
+      if (codigoErrado && naNuvem) { conta = { nome: dados.nome, funcao: dados.funcao, email: dados.email }; modoEntrada = 'time'; desenhar(); }
+      else if (!codigoErrado && modoEntrada === 'codigo') { modoEntrada = 'criar'; desenhar(); }
       throw e;
     }
+    conta = null;
     await comecar();
   },
-  participar: async (d) => { await chamar('participar', d); await comecar(); },
+  participar: async (d) => { await chamar('participar', { ...conta, ...d }); conta = null; await comecar(); },
   codigo: async (d) => { await fazer('codigo.trocar', d); avisar('Código da equipe trocado.'); D.janelaAcessos(); },
   redefinir: async (d) => { await chamar('redefinir', { ...d, token: tokenSenha }); tokenSenha = null; history.replaceState(null, '', '#/hoje'); await comecar(); },
   senha: async (d) => { await chamar('senha.trocar', d); D.fechar(); avisar('Senha trocada.'); await comecar(); },
@@ -337,7 +380,11 @@ const formularios = {
   novoItem: async (d, f) => { if (d.texto.trim()) { f.reset(); await fazer('item.criar', { ...d, cartao: num(f, 'cartao') }); } },
   comentar: async (d, f) => { if (d.texto.trim()) { f.reset(); await fazer('comentario.criar', { ...d, cartao: num(f, 'cartao') }); } },
   reuniao: (d, f, v) => salvar(f.dataset.id ? 'evento.editar' : 'evento.criar', { ...d, id: num(f), pessoas: v.getAll('pessoas') }),
-  pedido: async (d, f) => { await salvar('pedido.criar', { ...d, tipo: f.dataset.tipo }); avisar('Pedido enviado.'); },
+  venda: (d) => salvar('negocio.criar', { ...d, ...V.lerCliente(d.cliente), cliente: V.lerCliente(d.cliente).cliente ?? '', valor: V.lerReais(d.valor) }),
+  registro: async (d, f) => { if (d.texto.trim()) { f.reset(); await fazer('registro.criar', { ...d, negocio: num(f, 'negocio') }); } },
+  contato: (d, f) => salvar(f.dataset.id ? 'contato.editar' : 'contato.criar', { ...d, id: num(f) }),
+  metas: (d, f) => salvar('meta.definir', { mes: f.dataset.mes, metas: V.lerMetas(d) }),
+  pedido: async (d) => { await salvar('pedido.criar', { ...d, tipo: 'tarefa' }); avisar('Pedido enviado.'); },
   remarcar: (d, f) => salvar('pedido.responder', { ...d, id: num(f), resposta: 'remarcar' }),
 };
 async function salvar(acao, dados) { const r = await fazer(acao, dados); D.fechar(); return r; }
@@ -357,6 +404,8 @@ const mudancas = {
   statusEtapa: (el) => fazer('etapa.editar', { id: num(el), status: el.value }),
   campoCartao: (el) => fazer('cartao.editar', { id: num(el), [el.name]: el.value }),
   moverCartao: (el) => fazer('cartao.mover', { id: num(el), lista: Number(el.value) }),
+  moverVenda: (el) => fazer('negocio.mover', { id: num(el), fase: el.value }),
+  campoVenda: (el) => fazer('negocio.editar', { id: num(el), [el.name]: el.name === 'valor' ? V.lerReais(el.value) : el.value }),
   marcarItem: (el) => fazer('item.marcar', { id: num(el), feito: el.checked }),
 };
 document.addEventListener('change', async (e) => {
@@ -365,7 +414,9 @@ document.addEventListener('change', async (e) => {
   if (m) try { await m(e.target); } catch (erro) { mostrarErro(erro, e.target); desenhar(); }
 });
 document.addEventListener('input', (e) => {
+  if (e.target.dataset.i === 'codigo') verCodigo(e.target);
   if (e.target.dataset.i === 'buscar') D.buscar(e.target.value);
+  if (e.target.dataset.i === 'contatos') { vendas.busca = e.target.value; desenhar(); }
   if (e.target.dataset.i === 'frase') D.lerFrase();
   else if (e.target.closest('#entendido')) e.target.dataset.mexido = 1;
 });
@@ -400,9 +451,10 @@ document.addEventListener('drop', async (e) => {
   if (!l) return;
   e.preventDefault();
   const c = arrastando;
-  const dados = { id: num(c, 'cartao'), lista: num(l, 'lista'), antes: c.nextElementSibling ? num(c.nextElementSibling, 'cartao') : null };
+  const venda = !!c.dataset.negocio, chave = venda ? 'negocio' : 'cartao';
+  const dados = { id: num(c, chave), antes: c.nextElementSibling ? num(c.nextElementSibling, chave) : null, ...(venda ? { fase: l.dataset.fase } : { lista: num(l, 'lista') }) };
   soltar(c);
-  try { await fazer('cartao.mover', dados); } catch (erro) { mostrarErro(erro); desenhar(); }
+  try { await fazer(`${chave}.mover`, dados); } catch (erro) { mostrarErro(erro); desenhar(); }
 });
 document.addEventListener('dragend', () => { if (arrastando) { soltar(arrastando); desenhar(); } });
 function soltar(c) { c.classList.remove('arrastado'); arrastando = null; }

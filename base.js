@@ -1,6 +1,6 @@
 // Ferramentas comuns: HTML seguro, datas, dados e chamadas ao servidor.
 
-import { naNuvem, chamarNuvem } from './nuvem.js?v=5b10658a6e';
+import { naNuvem, chamarNuvem } from './nuvem.js?v=e235e97df0';
 
 // ---------- HTML seguro ----------
 // Tudo que entra em ${} é tratado como texto. Só outro html`` passa como marcação.
@@ -66,7 +66,7 @@ export async function carregar(pode = () => true) {
   if (S && texto === guardado) return false;
   guardado = texto;
   // Quem saiu some das escolhas, mas o nome continua aparecendo no que já fez.
-  S = { ...s, todas: s.pessoas, pessoas: s.pessoas.filter((p) => !p.saiu) };
+  S = { contatos: [], negocios: [], registros: [], metas: [], ...s, todas: s.pessoas, pessoas: s.pessoas.filter((p) => !p.saiu) };
   indexar();
   return true;
 }
@@ -157,6 +157,7 @@ const TRACOS = {
   hoje: 'M12 4v2M12 18v2M4 12h2M18 12h2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',
   projetos: 'M12 3 5 14h14zM12 9l-7 9h14zM12 18v3',
   calendario: 'M5 6h14v14H5zM5 10h14M9 3v4M15 3v4',
+  vendas: 'M4 20h16M5 15l4.5-5 4 3L19 6M14.5 6H19v4.5',
   pedidos: 'M4 13V6h16v7M4 13h5l1.5 3h3L15 13h5v6H4z',
   mais: 'M12 5v14M5 12h14',
   busca: 'M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM15.5 15.5 20 20',
@@ -167,6 +168,7 @@ const TRACOS = {
   sair: 'M10 5H5v14h5M14 8l4 4-4 4M18 12H9',
   lista: 'M9 7h10M9 12h10M9 17h10M5 7h.01M5 12h.01M5 17h.01',
   fala: 'M5 6h14v10h-8l-4 3v-3H5z',
+  colar: 'M8 5H6v15h12V5h-2M9 3.5h6v3H9z',
   editar: 'M5 19l1-4L16 5l3 3L9 18z',
 };
 export const icone = (n) => html`<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${TRACOS[n]}"/></svg>`;

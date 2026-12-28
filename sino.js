@@ -1,5 +1,5 @@
 // Liga e desliga os avisos neste aparelho.
-import { S, chamar } from './base.js?v=5b10658a6e';
+import { S, chamar } from './base.js?v=e235e97df0';
 
 const iPhone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;

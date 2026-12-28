@@ -1,5 +1,5 @@
 // Cada projeto é uma árvore que cresce com o progresso (0 a 1). Tudo é desenhado aqui, em SVG.
-import { html } from './base.js?v=5b10658a6e';
+import { html } from './base.js?v=e235e97df0';
 
 export const ESPECIES = { pinheiro: 'Pinheiro', ipe: 'Ipê', araucaria: 'Araucária' };
 
@@ -35,25 +35,4 @@ export function arvore(especie, p, classe = '') {
   return html`<svg class="arvore ${classe}" viewBox="0 0 100 120" aria-hidden="true">
     <ellipse class="sombra" cx="54" cy="114" rx="${10 + 20 * escala * (p > 0)}" ry="3.2"/>
     <g transform="translate(50 114) scale(${escala}) translate(-50 -114)">${p <= 0 ? broto : (desenhos[especie] ?? desenhos.pinheiro)(p)}</g></svg>`;
-}
-
-// Mata em camadas para a tela de entrada: longe é claro, perto é escuro.
-export function mata() {
-  let semente = 7;
-  const sorteio = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
-  const pinho = (x, y, h) => {
-    const w = h * 0.24;
-    let d = `M${x} ${y - h}`;
-    for (let i = 1; i <= 4; i++) d += `L${x + (w * i) / 4} ${y - h + (h * i) / 4.4}l${-w * 0.13} ${-h * 0.03}`;
-    d += `L${x + w} ${y + 60}H${x - w}`;
-    for (let i = 4; i >= 1; i--) d += `L${x - (w * i) / 4 + w * 0.13} ${y - h + (h * i) / 4.4 - h * 0.03}l${-w * 0.13} ${h * 0.03}`;
-    return `${d}z`;
-  };
-  const camadas = [[560, 150, 15, 46], [660, 220, 12, 66], [780, 320, 9, 92], [930, 470, 6, 150]].map(([y, h, n, passo], c) => {
-    const d = Array.from({ length: n + 2 }, (_, i) => pinho(i * passo - 20 + sorteio() * passo * 0.6, y + sorteio() * 30, h * (0.7 + sorteio() * 0.5))).join('');
-    return html`<path class="mata${c}" d="${d}M0 ${y - h * 0.16}Q400 ${y - h * 0.24} 800 ${y - h * 0.14}V1000H0z"/>`;
-  });
-  return html`<svg class="mata" viewBox="0 0 800 1000" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-    <defs><linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="ceu0"/><stop offset=".62" class="ceu1"/></linearGradient></defs>
-    <path fill="url(#ceu)" d="M0 0h800v1000H0z"/><circle class="sol" cx="560" cy="330" r="82"/>${camadas}</svg>`;
 }
