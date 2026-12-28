@@ -1,6 +1,6 @@
 // Vendas: funil, contatos e metas. Telas e janelas.
-import { S, html, icone, avatar, nome, prazo, hoje, somar, dias, formatar, faz } from './base.js?v=e235e97df0';
-import { abrir, topo, base, opcoes, selPessoa } from './dialogos.js?v=e235e97df0';
+import { S, html, icone, avatar, nome, prazo, hoje, somar, dias, formatar, faz } from './base.js?v=cfe567ab80';
+import { abrir, topo, base, opcoes, selPessoa } from './dialogos.js?v=cfe567ab80';
 
 export const FASES = { novo: 'Novo', conversa: 'Conversa', proposta: 'Proposta', negociacao: 'Negociação', ganho: 'Ganho', perdido: 'Perdido' };
 const ORDEM = Object.keys(FASES);

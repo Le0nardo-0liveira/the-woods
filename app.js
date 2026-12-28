@@ -1,13 +1,13 @@
 // Liga tudo: rotas, cliques, formulários, arrastar cartões e tempo real.
-import { S, html, chamar, carregar, limparDados, nome, projeto, hoje, somar, horarioLivre, minutos, relogio, paraData, paraTexto } from './base.js?v=e235e97df0';
-import { naNuvem, escutarNuvem } from './nuvem.js?v=e235e97df0';
-import { medir, fluir } from './fluido.js?v=e235e97df0';
-import { remendar } from './remendo.js?v=e235e97df0';
-import { adiantar } from './adiantar.js?v=e235e97df0';
-import { ligarAvisos, desligarAvisos, conferirAvisos } from './sino.js?v=e235e97df0';
-import * as T from './telas.js?v=e235e97df0';
-import * as D from './dialogos.js?v=e235e97df0';
-import * as V from './vendas.js?v=e235e97df0';
+import { S, html, chamar, carregar, limparDados, nome, projeto, hoje, somar, horarioLivre, minutos, relogio, paraData, paraTexto } from './base.js?v=cfe567ab80';
+import { naNuvem, escutarNuvem } from './nuvem.js?v=cfe567ab80';
+import { medir, fluir } from './fluido.js?v=cfe567ab80';
+import { remendar } from './remendo.js?v=cfe567ab80';
+import { adiantar } from './adiantar.js?v=cfe567ab80';
+import { ligarAvisos, desligarAvisos, conferirAvisos } from './sino.js?v=cfe567ab80';
+import * as T from './telas.js?v=cfe567ab80';
+import * as D from './dialogos.js?v=cfe567ab80';
+import * as V from './vendas.js?v=cfe567ab80';
 
 const app = document.getElementById('app');
 const avisos = document.getElementById('avisos');
@@ -196,6 +196,14 @@ const acoes = {
   demo: async (el) => { await chamar('demo', { id: num(el) }); await comecar(); },
   modoEntrada: (el) => { modoEntrada = el.dataset.modo; desenhar(); },
   avisosAparelho: async (el) => { try { await (el.dataset.v ? ligarAvisos() : desligarAvisos()); } finally { D.verAvisos(); } },
+  verSenha: (el) => {
+    const c = document.getElementById('senha-entrada'), ver = c.type === 'password';
+    c.type = ver ? 'text' : 'password';
+    el.textContent = ver ? 'Esconder' : 'Mostrar';
+    el.setAttribute('aria-pressed', ver);
+    verCodigo(c);
+    c.focus();
+  },
   colarCodigo: async () => {
     const c = document.getElementById('codigo-entrada');
     c.focus();
@@ -320,14 +328,18 @@ document.addEventListener('click', async (e) => {
 function mostrarErro(erro, el) {
   if (erro.codigo === 401 && S) return encerrar();
   const lugar = (el?.isConnected ? el.closest('dialog, .porta') : el?.dataset?.f === 'frase' ? document.getElementById('dialogo') : !S && app)?.querySelector?.('.erro');
+  // Senha ou código recusado: as cápsulas balançam.
+  if (!S && /senha|código/i.test(erro.message)) { const c = app.querySelector('.codigo'); c?.classList.remove('errou'); void c?.offsetWidth; c?.classList.add('errou'); }
   if (lugar) lugar.textContent = erro.message; else avisar(erro.message, true);
 }
 
 // Desenha nas cápsulas o que está no campo. Código longo demais aparece como texto comum.
 function verCodigo(c) {
   const caixa = c.closest('.codigo');
+  caixa.classList.remove('errou');
   caixa.classList.toggle('longo', T.codigoLongo(c.value));
-  caixa.querySelector('.capsulas').innerHTML = T.capsulas(c.value);
+  // Só a vaga que mudou é trocada: assim só a letra nova anima.
+  remendar(caixa.querySelector('.capsulas'), T.capsulas(c.value, c.type === 'password'));
 }
 
 // ---------- formulários ----------

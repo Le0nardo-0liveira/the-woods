@@ -15,7 +15,7 @@
     else document.documentElement.dataset.tema = atual;
     // Cor da barra do navegador no celular.
     const noite = atual === 'escuro' || (atual === 'auto' && escuro.matches);
-    document.querySelector('meta[name=theme-color]').content = noite ? '#100e17' : '#f4f0fb';
+    document.querySelector('meta[name=theme-color]').content = noite ? '#000000' : '#f5f5f7';
   };
   window.tema = {
     ler: () => atual,

@@ -2,8 +2,8 @@
 import {
   S, html, icone, avatar, prazo, nome, pessoa, projeto, etapasDe, cartoesDe, pronto, progresso, inicioDa, dataImpossivel,
   eventosDe, eventosEm, naLista, itensDe, falasDe, choques, hoje, somar, formatar, segunda, paraData, minutos, perto, faz,
-} from './base.js?v=e235e97df0';
-import { arvore } from './arvores.js?v=e235e97df0';
+} from './base.js?v=cfe567ab80';
+import { arvore } from './arvores.js?v=cfe567ab80';
 
 export const ETIQUETAS = { design: 'Design', front: 'Front', back: 'Back', conteudo: 'Conteúdo', erro: 'Erro' };
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
@@ -14,16 +14,19 @@ const MARCA = html`<svg class="simbolo" viewBox="0 0 32 28" aria-hidden="true"><
 const cabeca = (t, s) => html`${MARCA}<h1>${t}</h1><p>${s}</p>`;
 const campoNome = (c) => html`<label>Nome<input name="nome" value="${c?.nome}" required maxlength="40" autocomplete="name"></label>
   <label>O que você faz no time<input name="funcao" value="${c?.funcao}" maxlength="40" placeholder="Design, front, back…"></label>`;
-// Código da equipe em duas cápsulas. O campo de verdade fica por cima, transparente: colar, apagar e leitor de tela funcionam como em qualquer campo.
+// Senha e código da equipe em duas cápsulas. O campo de verdade fica por cima, transparente: colar, apagar, gerenciador de senhas e leitor de tela funcionam como em qualquer campo.
 const VAGAS = 8, VAGAS_MAX = 12;
-export function capsulas(v) {
+export function capsulas(v, oculta) {
   const letras = [...v], n = Math.max(VAGAS, letras.length + (letras.length % 2)), meio = n / 2;
-  const vaga = (i) => html`<i class="${i === letras.length ? 'vez' : ''}">${letras[i] ?? html`<u></u>`}</i>`;
+  // Com "oculta", a letra nunca vai para o desenho: só um ponto.
+  const vaga = (i) => html`<i class="${i === letras.length ? 'vez' : ''}" style="--i:${i}">${i < letras.length ? html`<em class="${oculta ? 'oculta' : ''}">${oculta ? '' : letras[i]}</em>` : html`<u></u>`}</i>`;
   const grupo = (de) => html`<span>${Array.from({ length: meio }, (_, k) => vaga(de + k))}</span>`;
   return html`${grupo(0)}<b></b>${grupo(meio)}`;
 }
 export const codigoLongo = (v) => [...v].length > VAGAS_MAX;
-const campoCodigo = html`<div class="codigo"><input id="codigo-entrada" name="codigo" data-i="codigo" aria-label="Código da equipe" required maxlength="60" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><div class="capsulas" aria-hidden="true">${capsulas('')}</div></div>`;
+const campoCodigo = html`<div class="codigo solto"><input id="codigo-entrada" name="codigo" data-i="codigo" aria-label="Código da equipe" required maxlength="60" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><div class="capsulas" aria-hidden="true">${capsulas('')}</div></div>`;
+const campoSenha = (rotulo, nova) => html`<div class="campo"><div class="campo-topo"><label for="senha-entrada">${rotulo}</label><button type="button" class="link" data-a="verSenha" aria-pressed="false">Mostrar</button></div>
+  <div class="codigo"><input id="senha-entrada" name="senha" type="password" data-i="codigo" required minlength="${nova ? 8 : 1}" maxlength="72" autocomplete="${nova ? 'new-password' : 'current-password'}"><div class="capsulas" aria-hidden="true">${capsulas('')}</div></div>${nova && html`<small>8 letras ou mais</small>`}</div>`;
 
 export function entrada({ demo, codigo }, modo, conta) {
   const criar = modo === 'criar';
@@ -31,7 +34,7 @@ export function entrada({ demo, codigo }, modo, conta) {
     ? html`${cabeca('The Woods', 'Escolha quem você é nesta demonstração.')}
         <div class="quem">${demo.map((p) => html`<button data-a="demo" data-id="${p.id}"><span class="avatar c${p.cor} g" aria-hidden="true">${p.nome[0]}</span><b>${p.nome}</b><small>${p.funcao}</small></button>`)}</div>
         <p class="nota">Pessoas e projetos são exemplos. Nada é salvo ao fechar o servidor.</p>`
-    : modo === 'nova' ? html`${cabeca('Escolha sua senha nova', 'Este link vale uma vez.')}<form data-f="redefinir"><label>Senha nova<input name="senha" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label><p class="erro" role="alert"></p><button class="botao forte">Salvar e entrar</button></form>`
+    : modo === 'nova' ? html`${cabeca('Escolha sua senha nova', 'Este link vale uma vez.')}<form data-f="redefinir">${campoSenha('Senha nova', true)}<p class="erro" role="alert"></p><button class="botao forte">Salvar e entrar</button></form>`
     : modo === 'codigo' || modo === 'time' ? html`${cabeca('Digite o código da equipe', conta?.email ? html`Falta só isto para entrar como<br><b>${conta.email}</b>` : 'Sua conta está pronta. Falta entrar no time.')}
         <form data-f="${modo === 'time' ? 'participar' : 'cadastrar'}">${modo === 'time' && !conta && campoNome()}${campoCodigo}<p class="erro" role="alert"></p><button class="botao forte">Entrar no time</button></form>
         <div class="pe"><button class="link" data-a="colarCodigo">${icone('colar')}Colar código</button>${modo === 'time' ? html`<button class="link fraco" data-a="sair">Usar outra conta</button>` : html`<button class="link fraco" data-a="modoEntrada" data-modo="criar">Voltar</button>`}</div>
@@ -39,7 +42,7 @@ export function entrada({ demo, codigo }, modo, conta) {
     : html`${cabeca(criar ? 'Crie sua conta' : 'Entre na sua conta', criar ? 'Depois, é só o código da equipe.' : 'Use seu e-mail e sua senha.')}
         <form data-f="${criar && codigo ? 'conta' : criar ? 'cadastrar' : 'entrar'}">${criar && campoNome(conta)}
           <label>E-mail<input name="email" type="email" value="${criar && conta?.email}" required maxlength="120" autocomplete="username"></label>
-          <label>Senha<input name="senha" type="password" required minlength="${criar ? 8 : 1}" maxlength="72" autocomplete="${criar ? 'new-password' : 'current-password'}" placeholder="${criar && '8 letras ou mais'}"></label>
+          ${campoSenha('Senha', criar)}
           <p class="erro" role="alert"></p>
           <button class="botao forte">${criar ? 'Continuar' : 'Entrar'}</button></form>
         <div class="pe"><button class="link" data-a="modoEntrada" data-modo="${criar ? 'entrar' : 'criar'}">${criar ? 'Já tenho conta' : 'Criar uma conta'}</button></div>
