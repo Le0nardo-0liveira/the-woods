@@ -2,8 +2,8 @@
 import {
   S, html, icone, avatar, prazo, nome, pessoa, projeto, etapasDe, cartoesDe, pronto, progresso, inicioDa, dataImpossivel,
   eventosDe, eventosEm, naLista, itensDe, falasDe, choques, hoje, somar, formatar, segunda, paraData, minutos, perto, faz,
-} from './base.js?v=e61cbcbc91';
-import { arvore } from './arvores.js?v=e61cbcbc91';
+} from './base.js?v=2c1eab50c6';
+import { arvore } from './arvores.js?v=2c1eab50c6';
 
 export const ETIQUETAS = { design: 'Design', front: 'Front', back: 'Back', conteudo: 'Conteúdo', erro: 'Erro' };
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
@@ -20,7 +20,7 @@ export function capsulas(v, oculta) {
   const letras = [...v], n = Math.max(VAGAS, letras.length + (letras.length % 2)), meio = n / 2;
   // Com "oculta", a letra nunca vai para o desenho: só um ponto.
   const vaga = (i) => html`<i class="${i === letras.length ? 'vez' : ''}" style="--i:${i}">${i < letras.length ? html`<em class="${oculta ? 'oculta' : ''}">${oculta ? '' : letras[i]}</em>` : html`<u></u>`}</i>`;
-  const grupo = (de) => html`<span>${Array.from({ length: meio }, (_, k) => vaga(de + k))}</span>`;
+  const grupo = (de) => html`<span class="${letras.length >= de + meio && 'cheia'}">${Array.from({ length: meio }, (_, k) => vaga(de + k))}</span>`;
   return html`${grupo(0)}<b></b>${grupo(meio)}`;
 }
 export const codigoLongo = (v) => [...v].length > VAGAS_MAX;

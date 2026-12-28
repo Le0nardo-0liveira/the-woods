@@ -1,7 +1,7 @@
 // Vendas: funil, contatos e metas. Telas e janelas.
-import { S, html, icone, avatar, nome, prazo, hoje, somar, dias, formatar, faz, pessoa } from './base.js?v=e61cbcbc91';
-import { arvore } from './arvores.js?v=e61cbcbc91';
-import { abrir, topo, base, opcoes, selPessoa } from './dialogos.js?v=e61cbcbc91';
+import { S, html, icone, avatar, nome, prazo, hoje, somar, dias, formatar, faz, pessoa } from './base.js?v=2c1eab50c6';
+import { arvore } from './arvores.js?v=2c1eab50c6';
+import { abrir, topo, base, opcoes, selPessoa } from './dialogos.js?v=2c1eab50c6';
 
 // O caminho da venda. O dinheiro só conta em "Terminado". "Não vendeu" fica fora do caminho.
 export const FASES = { novo: 'Entrei em contato', conversa: 'Conversando', vendido: 'Vendido', fazendo: 'Fazendo', ganho: 'Terminado', perdido: 'Não vendeu' };

@@ -1,11 +1,11 @@
 // Janelas: criar e editar projeto, etapa, cartão, reunião e pedido.
-import { S, html, icone, avatar, nome, pessoa, projeto, etapasDe, itensDe, falasDe, hoje, somar, formatar, minutos, relogio, choques, faz } from './base.js?v=e61cbcbc91';
-import { remendar } from './remendo.js?v=e61cbcbc91';
-import { ESPECIES, arvore } from './arvores.js?v=e61cbcbc91';
-import { ETIQUETAS, disponibilidade } from './telas.js?v=e61cbcbc91';
-import { entenderFrase } from './frase.js?v=e61cbcbc91';
-import { situacaoDosAvisos } from './sino.js?v=e61cbcbc91';
-import { podeVender, PARTES } from './vendas.js?v=e61cbcbc91';
+import { S, html, icone, avatar, nome, pessoa, projeto, etapasDe, itensDe, falasDe, hoje, somar, formatar, minutos, relogio, choques, faz } from './base.js?v=2c1eab50c6';
+import { remendar } from './remendo.js?v=2c1eab50c6';
+import { ESPECIES, arvore } from './arvores.js?v=2c1eab50c6';
+import { ETIQUETAS, disponibilidade } from './telas.js?v=2c1eab50c6';
+import { entenderFrase } from './frase.js?v=2c1eab50c6';
+import { situacaoDosAvisos } from './sino.js?v=2c1eab50c6';
+import { podeVender, PARTES } from './vendas.js?v=2c1eab50c6';
 
 const dlg = document.getElementById('dialogo');
 let refazer = null; // redesenha a janela aberta quando os dados mudam

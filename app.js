@@ -1,13 +1,15 @@
 // Liga tudo: rotas, cliques, formulários, arrastar cartões e tempo real.
-import { S, html, chamar, carregar, limparDados, nome, projeto, hoje, somar, horarioLivre, minutos, relogio, paraData, paraTexto } from './base.js?v=e61cbcbc91';
-import { naNuvem, escutarNuvem } from './nuvem.js?v=e61cbcbc91';
-import { medir, fluir } from './fluido.js?v=e61cbcbc91';
-import { remendar } from './remendo.js?v=e61cbcbc91';
-import { adiantar } from './adiantar.js?v=e61cbcbc91';
-import { ligarAvisos, desligarAvisos, conferirAvisos } from './sino.js?v=e61cbcbc91';
-import * as T from './telas.js?v=e61cbcbc91';
-import * as D from './dialogos.js?v=e61cbcbc91';
-import * as V from './vendas.js?v=e61cbcbc91';
+import { S, html, chamar, carregar, limparDados, nome, projeto, hoje, somar, horarioLivre, minutos, relogio, paraData, paraTexto } from './base.js?v=2c1eab50c6';
+import { naNuvem, escutarNuvem } from './nuvem.js?v=2c1eab50c6';
+import { medir, fluir } from './fluido.js?v=2c1eab50c6';
+import { remendar } from './remendo.js?v=2c1eab50c6';
+import { adiantar } from './adiantar.js?v=2c1eab50c6';
+import { conferir } from './fecho.js?v=2c1eab50c6';
+import { tocar } from './som.js?v=2c1eab50c6';
+import { ligarAvisos, desligarAvisos, conferirAvisos } from './sino.js?v=2c1eab50c6';
+import * as T from './telas.js?v=2c1eab50c6';
+import * as D from './dialogos.js?v=2c1eab50c6';
+import * as V from './vendas.js?v=2c1eab50c6';
 
 const app = document.getElementById('app');
 const avisos = document.getElementById('avisos');
@@ -160,9 +162,11 @@ async function fazer(acao, dados) {
   await sincronizar();
   return r;
 }
-async function comecar() {
+// "pronto": espera a animação da entrada enquanto os dados já vêm chegando.
+async function comecar(pronto) {
   vistos = null;
-  try { await carregar(); contarNovidades(); } catch (e) {
+  try { await carregar(); contarNovidades(); await pronto; } catch (e) {
+    await pronto;
     // Tem conta, mas ainda não entrou no time.
     if (e.codigo !== 403) throw e;
     parar?.();
@@ -339,8 +343,8 @@ document.addEventListener('click', async (e) => {
 function mostrarErro(erro, el) {
   if (erro.codigo === 401 && S) return encerrar();
   const lugar = (el?.isConnected ? el.closest('dialog, .porta') : el?.dataset?.f === 'frase' ? document.getElementById('dialogo') : !S && app)?.querySelector?.('.erro');
-  // Senha ou código recusado: as cápsulas balançam.
-  if (!S && /senha|código/i.test(erro.message)) { const c = app.querySelector('.codigo'); c?.classList.remove('errou'); void c?.offsetWidth; c?.classList.add('errou'); }
+  // Senha ou código recusado: as cápsulas se separam, a tinta escorre e o traço vira "!".
+  if (!S && /senha|código/i.test(erro.message)) { const c = app.querySelector('.codigo'); c?.classList.remove('errou'); void c?.offsetWidth; c?.classList.add('errou'); tocar('erro'); }
   if (lugar) lugar.textContent = erro.message; else avisar(erro.message, true);
 }
 
@@ -350,29 +354,33 @@ function verCodigo(c) {
   caixa.classList.remove('errou');
   caixa.classList.toggle('longo', T.codigoLongo(c.value));
   // Só a vaga que mudou é trocada: assim só a letra nova anima.
+  const cheias = () => caixa.querySelectorAll('.cheia').length, antes = cheias(), letras = Number(caixa.dataset.letras ?? 0);
   remendar(caixa.querySelector('.capsulas'), T.capsulas(c.value, c.type === 'password'));
+  caixa.dataset.letras = c.value.length;
+  if (cheias() > antes) tocar('cheia'); else if (c.value.length !== letras) tocar(c.value.length > letras ? 'tecla' : 'apaga');
 }
 
 // ---------- formulários ----------
 const formularios = {
-  entrar: async (d) => { await chamar('entrar', d); await comecar(); },
+  entrar: async (d, f) => { const { pronto } = await conferir(f, () => chamar('entrar', d)); await comecar(pronto); },
   // Primeiro os dados da conta, depois o código da equipe. A senha fica só na memória, até a conta ser criada.
   conta: (d) => { conta = d; modoEntrada = 'codigo'; desenhar(); },
-  cadastrar: async (d) => {
+  cadastrar: async (d, f) => {
     const dados = { ...conta, ...d };
-    try { await chamar('cadastrar', dados); } catch (e) {
+    let certo;
+    try { certo = await conferir(f, () => chamar('cadastrar', dados)); } catch (e) {
       const codigoErrado = /Código da equipe/.test(e.message);
       // Na internet a conta já foi criada: falta só acertar o código. Outro erro volta para os dados da conta.
-      if (codigoErrado && naNuvem) { conta = { nome: dados.nome, funcao: dados.funcao, email: dados.email }; modoEntrada = 'time'; desenhar(); }
+      if (codigoErrado && naNuvem) { conta = { nome: dados.nome, funcao: dados.funcao, email: dados.email }; modoEntrada = 'time'; f.dataset.f = 'participar'; const b = app.querySelector('.pe .fraco'); b.dataset.a = 'sair'; b.textContent = 'Usar outra conta'; }
       else if (!codigoErrado && modoEntrada === 'codigo') { modoEntrada = 'criar'; desenhar(); }
       throw e;
     }
     conta = null;
-    await comecar();
+    await comecar(certo.pronto);
   },
-  participar: async (d) => { await chamar('participar', { ...conta, ...d }); conta = null; await comecar(); },
+  participar: async (d, f) => { const { pronto } = await conferir(f, () => chamar('participar', { ...conta, ...d })); conta = null; await comecar(pronto); },
   codigo: async (d) => { await fazer('codigo.trocar', d); avisar('Código da equipe trocado.'); D.janelaAcessos(); },
-  redefinir: async (d) => { await chamar('redefinir', { ...d, token: tokenSenha }); tokenSenha = null; history.replaceState(null, '', '#/hoje'); await comecar(); },
+  redefinir: async (d, f) => { const { pronto } = await conferir(f, () => chamar('redefinir', { ...d, token: tokenSenha })); tokenSenha = null; history.replaceState(null, '', '#/hoje'); await comecar(pronto); },
   senha: async (d) => { await chamar('senha.trocar', d); D.fechar(); avisar('Senha trocada.'); await comecar(); },
   confirmar: async (d, f) => { await f.acao(); D.fechar(); },
   perfil: (d) => salvar('perfil.editar', d),
