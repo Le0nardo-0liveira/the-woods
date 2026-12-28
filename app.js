@@ -1,13 +1,13 @@
 // Liga tudo: rotas, cliques, formulários, arrastar cartões e tempo real.
-import { S, html, chamar, carregar, limparDados, nome, projeto, hoje, somar, horarioLivre, minutos, relogio, paraData, paraTexto } from './base.js?v=cfe567ab80';
-import { naNuvem, escutarNuvem } from './nuvem.js?v=cfe567ab80';
-import { medir, fluir } from './fluido.js?v=cfe567ab80';
-import { remendar } from './remendo.js?v=cfe567ab80';
-import { adiantar } from './adiantar.js?v=cfe567ab80';
-import { ligarAvisos, desligarAvisos, conferirAvisos } from './sino.js?v=cfe567ab80';
-import * as T from './telas.js?v=cfe567ab80';
-import * as D from './dialogos.js?v=cfe567ab80';
-import * as V from './vendas.js?v=cfe567ab80';
+import { S, html, chamar, carregar, limparDados, nome, projeto, hoje, somar, horarioLivre, minutos, relogio, paraData, paraTexto } from './base.js?v=d16f64b3a0';
+import { naNuvem, escutarNuvem } from './nuvem.js?v=d16f64b3a0';
+import { medir, fluir } from './fluido.js?v=d16f64b3a0';
+import { remendar } from './remendo.js?v=d16f64b3a0';
+import { adiantar } from './adiantar.js?v=d16f64b3a0';
+import { ligarAvisos, desligarAvisos, conferirAvisos } from './sino.js?v=d16f64b3a0';
+import * as T from './telas.js?v=d16f64b3a0';
+import * as D from './dialogos.js?v=d16f64b3a0';
+import * as V from './vendas.js?v=d16f64b3a0';
 
 const app = document.getElementById('app');
 const avisos = document.getElementById('avisos');
@@ -28,7 +28,7 @@ function desenhar() {
   if (!S) { app.innerHTML = T.entrada(inicio, tokenSenha ? 'nova' : modoEntrada, conta); if (['codigo', 'time'].includes(modoEntrada) && matchMedia('(hover: hover)').matches) document.getElementById('codigo-entrada')?.focus(); return; }
   const r = rota();
   const tela = r.pagina === 'projetos' ? T.telaProjetos() : r.pagina === 'projeto' ? T.telaProjeto(r.id, r.aba)
-    : r.pagina === 'calendario' ? T.telaCalendario(cal) : r.pagina === 'pedidos' ? T.telaPedidos(filtro) : r.pagina === 'vendas' ? V.telaVendas(r.sub, vendas) : T.telaHoje(V.retornos());
+    : r.pagina === 'calendario' ? T.telaCalendario(cal) : r.pagina === 'pedidos' ? T.telaPedidos(filtro) : r.pagina === 'vendas' ? V.telaVendas(r.sub, vendas) : T.telaHoje(V.painel());
   // Guarda foco e rolagem, para a tela não "pular" quando chega uma novidade.
   const foco = document.activeElement?.id;
   const rolagens = [...app.querySelectorAll('[data-rola]')].map((e) => [e.dataset.rola, e.scrollLeft, e.scrollTop]);

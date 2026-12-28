@@ -2,8 +2,8 @@
 import {
   S, html, icone, avatar, prazo, nome, pessoa, projeto, etapasDe, cartoesDe, pronto, progresso, inicioDa, dataImpossivel,
   eventosDe, eventosEm, naLista, itensDe, falasDe, choques, hoje, somar, formatar, segunda, paraData, minutos, perto, faz,
-} from './base.js?v=cfe567ab80';
-import { arvore } from './arvores.js?v=cfe567ab80';
+} from './base.js?v=d16f64b3a0';
+import { arvore } from './arvores.js?v=d16f64b3a0';
 
 export const ETIQUETAS = { design: 'Design', front: 'Front', back: 'Back', conteudo: 'Conteúdo', erro: 'Erro' };
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
@@ -58,10 +58,9 @@ export function moldura(rota, tela) {
   const itens = [['hoje', 'Hoje'], ['projetos', 'Projetos'], ['vendas', 'Vendas'], ['calendario', 'Calendário'], ['pedidos', 'Pedidos']];
   return html`<a class="pular" href="#conteudo" data-a="pular">Ir para o conteúdo</a>
   <aside class="lado">
-    <a class="marca" href="#/hoje"><svg viewBox="0 0 32 28" aria-hidden="true"><path d="M12 3 4 25h16z"/><path d="M22 10l-7 15h14z"/></svg>The Woods</a>
+    <a class="marca" href="#/hoje" aria-label="The Woods, ir para Hoje"><svg viewBox="0 0 32 28" aria-hidden="true"><path d="M12 3 4 25h16z"/><path d="M22 10l-7 15h14z"/></svg></a>
     <nav aria-label="Principal"><div class="gotas" aria-hidden="true"><i></i></div>${itens.map(([id, t]) => html`<a href="#/${id}" data-aba="${id}" ${aba === id && html`data-ativa aria-current="${rota === id ? 'page' : 'true'}"`}>${icone(id)}<span>${t}</span>${id === 'pedidos' && n > 0 && html`<b class="conta" aria-label="${n} esperando você">${n}</b>`}</a>`)}</nav>
-    <div class="pastas"><h2>Pastas</h2>${S.projetos.filter((p) => !p.arquivado).map((p) => html`<a href="#/projeto/${p.id}" ${rota === `projeto${p.id}` && html`aria-current="page"`}>${arvore(p.especie, progresso(p.id).parte, 'mini')}<span>${p.nome}</span></a>`)}</div>
-    <div class="eu"><button data-a="perfil">${avatar(S.eu)}<span><b>${pessoa(S.eu).nome}</b><small>${pessoa(S.eu).funcao}</small></span></button><button class="so-icone" data-a="perfil" aria-label="Configurações" title="Configurações">${icone('config')}</button></div>
+    <div class="eu"><button class="so-icone" data-a="perfil" aria-label="Configurações" title="Configurações">${icone('config')}</button><button data-a="perfil" title="Seu perfil">${avatar(S.eu)}<b>${pessoa(S.eu).nome}</b></button></div>
   </aside>
   <main id="conteudo" data-tela="${rota}" tabindex="-1">
     <div class="topo"><button class="buscar" data-a="buscar">${icone('busca')}<span>Buscar</span><kbd>/</kbd></button>
@@ -82,30 +81,30 @@ const linhaTarefa = (x) => (x.status
   ? html`<li><a href="#/projeto/${x.projeto}"><span class="ponto ${inicioDa(x).tipo}"></span><span class="cresce"><b>${x.nome}</b><small>${projeto(x.projeto).nome}. ${inicioDa(x).texto}</small></span>${prazo(x.entrega)}</a></li>`
   : html`<li class="tarefa ${pronto(x) && 'feita'}" data-id="${x.id}"><button class="concluir" data-a="concluir" data-id="${x.id}" role="checkbox" aria-checked="${String(pronto(x))}" aria-label="Concluir: ${x.titulo}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg></button><button data-a="abrirCartao" data-id="${x.id}"><span class="cresce"><b>${x.titulo}</b><small>${projeto(x.projeto).nome}</small></span>${prazo(x.entrega, pronto(x))}</button></li>`);
 
-export function telaHoje(retornos) {
-  const h = new Date().getHours();
+const cartela = (titulo, corpo, classe = '', extra = '') => html`<section class="cartela ${classe}"><header><h2>${titulo}</h2>${extra}</header>${corpo}</section>`;
+export function telaHoje(v) {
+  const h = new Date().getHours(), relogio = new Date().toTimeString().slice(0, 5);
   const vez = minhaVez();
   const agenda = eventosDe(S.eu, hoje());
+  // Em destaque: a reunião que está acontecendo ou a próxima.
+  const vem = agenda.find((e) => e.fim > relogio);
   const ativos = S.projetos.filter((p) => !p.arquivado);
   const ids = new Set(ativos.map((p) => p.id));
   const tarefas = S.cartoes.filter((c) => c.dono === S.eu && ids.has(c.projeto) && (!pronto(c) || recentes.has(c.id)));
   const etapas = S.etapas.filter((e) => e.dono === S.eu && ids.has(e.projeto) && e.status !== 'pronto');
   const porData = grupos([...etapas, ...tarefas].sort((a, b) => (a.entrega ?? '9').localeCompare(b.entrega ?? '9')));
-  return html`<header class="titulo"><div><h1>${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}${`, ${pessoa(S.eu).nome.split(' ')[0]}`}</h1>
+  return html`<header class="titulo"><div class="frase"><h1>${h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite'}${`, ${pessoa(S.eu).nome.split(' ')[0]}`}</h1>
     <p>${maiuscula(formatar(hoje(), { weekday: 'long', day: 'numeric', month: 'long' }))}. ${vez.length ? `${plural(vez.length, 'pedido espera', 'pedidos esperam')} sua resposta.` : 'Nenhum pedido espera sua resposta.'}</p></div></header>
-  ${ativos.length ? html`<section class="bosque" aria-label="Projetos">${ativos.map((p) => { const g = progresso(p.id); return html`<a href="#/projeto/${p.id}">${arvore(p.especie, g.parte)}<span class="chao"><b>${p.nome}</b><small>${g.total ? `${Math.round(g.parte * 100)}% pronto` : 'Acabou de ser plantado'}</small></span></a>`; })}</section>`
-    : html`<section class="vazio-grande">${arvore('pinheiro', 0)}<h2>Plante o primeiro projeto</h2><p>Cada projeto vira uma árvore. Ela cresce quando o time entrega.</p><button class="botao forte" data-a="novoProjeto">Criar projeto</button></section>`}
-  <div class="colunas">
-    <div>
-      ${vez.length > 0 && html`<section><h2>Esperando você</h2><div class="pilha">${vez.map(pedido)}</div></section>`}
-      ${retornos}
-      <section><h2>Suas tarefas</h2>
-        ${porData.length ? porData.map((g) => html`<h3 class="quando ${g.tom}">${g.nome}</h3><ul class="linhas">${g.itens.map(linhaTarefa)}</ul>`)
-    : html`<p class="vazio">Nada com seu nome agora.</p>`}</section>
-    </div>
-    <section><h2>Sua agenda hoje</h2>
-      ${agenda.length ? html`<ol class="agenda">${agenda.map((e) => html`<li><button data-a="abrirEvento" data-id="${e.id}"><time>${e.inicio}</time><span class="cresce"><b>${e.titulo}</b><small>até ${e.fim}</small></span><span class="gente">${e.pessoas.map((p) => avatar(p, 'p'))}</span></button></li>`)}</ol>` : html`<p class="vazio">Dia livre de reuniões.</p>`}
-      <h2>Time agora</h2><ul class="linhas time">${S.pessoas.map((p) => { const s = situacao(p.id); return html`<li><div>${avatar(p.id)}<span class="cresce"><b>${nome(p.id)}</b><small>${s.texto}</small></span><span class="selo ${s.ocupado ? 'ocupado' : 'livre'}">${s.ocupado ? 'Ocupado' : 'Livre'}</span></div></li>`; })}</ul></section>
+  <div class="painel">
+    ${v.meta}
+    ${cartela('Agenda de hoje', agenda.length ? html`<ol class="agenda">${agenda.map((e) => html`<li><button class="${e === vem && 'vem'}" data-a="abrirEvento" data-id="${e.id}"><time>${e.inicio}</time><span class="cresce"><b>${e.titulo}</b><small>${e === vem && e.inicio <= relogio ? 'Agora, ' : ''}até ${e.fim}</small></span><span class="gente">${e.pessoas.slice(0, 3).map((p) => avatar(p, 'p'))}</span></button></li>`)}</ol>` : html`<p class="vazio">Dia livre de reuniões.</p>`, 'p-agenda', html`<a class="link" href="#/calendario">Ver tudo</a>`)}
+    ${v.numeros}
+    ${vez.length > 0 && html`<section class="p-tudo pedir"><h2>Esperando você</h2><div class="grade pedidos">${vez.map(pedido)}</div></section>`}
+    ${cartela('Suas tarefas', html`${porData.length ? porData.map((g) => html`<h3 class="quando ${g.tom}">${g.nome}</h3><ul class="linhas">${g.itens.map(linhaTarefa)}</ul>`) : html`<p class="vazio">Nada com seu nome agora.</p>`}${v.retornos}`, 'p-tarefas')}
+    ${cartela('Time agora', html`<ul class="linhas time">${S.pessoas.map((p) => { const s = situacao(p.id); return html`<li><div>${avatar(p.id)}<span class="cresce"><b>${nome(p.id)}</b><small>${s.texto}</small></span><span class="selo ${s.ocupado ? 'ocupado' : 'livre'}">${s.ocupado ? 'Ocupado' : 'Livre'}</span></div></li>`; })}</ul>`, 'p-time')}
+    ${ativos.length ? html`<section class="bosque p-tudo" aria-label="Projetos">${ativos.map((p) => { const g = progresso(p.id); return html`<a href="#/projeto/${p.id}">${arvore(p.especie, g.parte)}<span class="chao"><b>${p.nome}</b><small>${g.total ? `${Math.round(g.parte * 100)}% pronto` : 'Acabou de ser plantado'}</small></span></a>`; })}</section>`
+    : html`<section class="vazio-grande p-tudo">${arvore('pinheiro', 0)}<h2>Plante o primeiro projeto</h2><p>Cada projeto vira uma árvore. Ela cresce quando o time entrega.</p><button class="botao forte" data-a="novoProjeto">Criar projeto</button></section>`}
+    ${v.grafico}${v.funil}
   </div>`;
 }
 function situacao(id) {
@@ -130,19 +129,18 @@ export function telaProjetos() {
       <footer><span>${g.feitos} de ${g.total} prontos</span><span class="gente">${gente.map((x) => avatar(x, 'p'))}</span></footer></div></a>`;
   };
   const ativos = S.projetos.filter((p) => !p.arquivado), velhos = S.projetos.filter((p) => p.arquivado);
-  return html`<header class="titulo"><div><h1>Projetos</h1></div><button class="botao" data-a="novoProjeto">Novo projeto</button></header>
+  return html`<header class="titulo"><div class="frase"><h1>Projetos</h1></div><button class="botao" data-a="novoProjeto">Novo projeto</button></header>
     ${ativos.length ? html`<div class="grade">${ativos.map(cartao)}</div>` : html`<p class="vazio">Nenhum projeto ainda.</p>`}
     ${velhos.length > 0 && html`<h2>Arquivados</h2><div class="grade velhos">${velhos.map(cartao)}</div>`}`;
 }
 
 export function telaProjeto(id, aba) {
   const p = projeto(id);
-  if (!p) return html`<header class="titulo"><div><h1>Projeto não encontrado</h1><p><a href="#/projetos">Ver todos os projetos</a></p></div></header>`;
+  if (!p) return html`<header class="titulo"><div class="frase"><h1>Projeto não encontrado</h1><p><a href="#/projetos">Ver todos os projetos</a></p></div></header>`;
   const g = progresso(id);
   const abas = [['', 'Acompanhar'], ['quadro', 'Quadro'], ['atividade', 'Atividade']];
-  return html`<header class="titulo projeto">${arvore(p.especie, g.parte)}<div><h1>${p.nome}</h1><p>${p.cliente || 'Projeto interno'}. ${g.feitos} de ${g.total} itens prontos.${p.arquivado ? ' Arquivado.' : ''}</p></div>
-    <button class="botao" data-a="editarProjeto" data-id="${id}">Editar</button></header>
-    <nav class="abas" aria-label="Partes do projeto">${abas.map(([a, t]) => html`<a href="#/projeto/${id}${a && `/${a}`}" ${aba === a && html`aria-current="page"`}>${t}</a>`)}</nav>
+  return html`<header class="titulo projeto"><div class="frase">${arvore(p.especie, g.parte)}<div><h1>${p.nome}</h1><p>${p.cliente || 'Projeto interno'}. ${g.feitos} de ${g.total} itens prontos.${p.arquivado ? ' Arquivado.' : ''}</p></div></div>
+    <nav class="abas" aria-label="Partes do projeto">${abas.map(([a, t]) => html`<a href="#/projeto/${id}${a && `/${a}`}" ${aba === a && html`aria-current="page"`}>${t}</a>`)}</nav><button class="botao" data-a="editarProjeto" data-id="${id}">Editar</button></header>
     ${aba === 'quadro' ? quadro(id) : aba === 'atividade' ? atividade(id) : acompanhar(id)}`;
 }
 
@@ -199,7 +197,7 @@ export function telaCalendario(c) {
   const seg = segunda(c.data);
   const mes = formatar(c.data, { month: 'long', year: 'numeric' });
   const t = c.modo === 'mes' ? mes : c.modo === 'semana' ? `${formatar(seg)} a ${formatar(somar(seg, 6))}` : formatar(c.data, { weekday: 'long', day: 'numeric', month: 'long' });
-  return html`<header class="titulo"><div><h1>Calendário</h1></div><button class="botao" data-a="novaReuniao">Marcar reunião</button></header>
+  return html`<header class="titulo"><div class="frase"><h1>Calendário</h1></div><button class="botao" data-a="novaReuniao">Marcar reunião</button></header>
     <div class="ferramentas"><div class="passo"><button class="so-icone" data-a="calAndar" data-n="-1" aria-label="Voltar">${icone('antes')}</button><button class="botao" data-a="calHoje">Hoje</button><button class="so-icone" data-a="calAndar" data-n="1" aria-label="Avançar">${icone('depois')}</button></div>
       <h2 aria-live="polite">${maiuscula(t)}</h2>
       <div class="troca" role="group" aria-label="Visão">${[['equipe', 'Equipe'], ['semana', 'Semana'], ['mes', 'Mês']].map(([k, n]) => html`<button data-a="calModo" data-modo="${k}" aria-pressed="${c.modo === k}">${n}</button>`)}</div></div>
@@ -300,7 +298,7 @@ export function telaPedidos(f) {
   const fim = lista.filter((p) => !abertos.includes(p));
   const apagaveis = fim.filter(possoApagar);
   const troca = (chave, ops, rotulo) => html`<div class="troca" role="group" aria-label="${rotulo}">${ops.map(([k, t]) => html`<button data-a="filtrarPedidos" data-chave="${chave}" data-v="${k}" aria-pressed="${f[chave] === k}">${t}</button>`)}</div>`;
-  return html`<header class="titulo"><div><h1>Pedidos</h1></div><div class="par"><button class="botao" data-a="pedirTarefa">Pedir tarefa</button></div></header>
+  return html`<header class="titulo"><div class="frase"><h1>Pedidos</h1></div><div class="par"><button class="botao" data-a="pedirTarefa">Pedir tarefa</button></div></header>
     <div class="ferramentas">${troca('quem', [['mim', 'Para mim'], ['eu', 'Que eu fiz'], ['todos', 'Do time']], 'De quem')}${S.pedidos.some((p) => p.tipo === 'reuniao') && troca('tipo', [['tudo', 'Tudo'], ['tarefa', 'Tarefas'], ['reuniao', 'Reuniões']], 'Tipo')}</div>
     ${abertos.length ? html`<div class="grade pedidos">${abertos.map(pedido)}</div>` : html`<p class="vazio">Nenhum pedido em aberto aqui.</p>`}
     ${fim.length > 0 && html`<div class="cabeca resolvidos"><h2>Resolvidos</h2>${apagaveis.length > 0 && html`<button class="botao" data-a="apagarPedidos" data-ids="${apagaveis.map((p) => p.id).join(',')}">Apagar resolvidos</button>`}</div><div class="grade pedidos passados">${fim.map(pedido)}</div>`}`;

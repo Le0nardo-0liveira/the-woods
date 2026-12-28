@@ -1,6 +1,6 @@
 // Ferramentas comuns: HTML seguro, datas, dados e chamadas ao servidor.
 
-import { naNuvem, chamarNuvem } from './nuvem.js?v=cfe567ab80';
+import { naNuvem, chamarNuvem } from './nuvem.js?v=d16f64b3a0';
 
 // ---------- HTML seguro ----------
 // Tudo que entra em ${} é tratado como texto. Só outro html`` passa como marcação.
@@ -168,6 +168,8 @@ const TRACOS = {
   sair: 'M10 5H5v14h5M14 8l4 4-4 4M18 12H9',
   lista: 'M9 7h10M9 12h10M9 17h10M5 7h.01M5 12h.01M5 17h.01',
   fala: 'M5 6h14v10h-8l-4 3v-3H5z',
+  alvo: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',
+  recibo: 'M6 4h12v16l-3-2-3 2-3-2-3 2zM9 9h6M9 13h6',
   colar: 'M8 5H6v15h12V5h-2M9 3.5h6v3H9z',
   editar: 'M5 19l1-4L16 5l3 3L9 18z',
 };
