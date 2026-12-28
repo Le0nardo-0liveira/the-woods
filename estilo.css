@@ -293,7 +293,7 @@ legend { padding: 0; margin-bottom: 8px; font-size: 15px; font-weight: 600; }
 .chave { display: flex; align-items: center; gap: 10px; min-height: 44px; } .chave:has(:checked) { color: var(--fogo); } .chave input { accent-color: var(--fogo); }
 .criar form, #entendido, #entendido .so-tarefa:not(span) { display: grid; gap: 14px; } #entendido[hidden], .menu[hidden] { display: none; } #frase { min-height: 74px; resize: none; }
 .criar .botao { justify-self: end; } .criar form:not([data-tipo=reuniao]) .so-reuniao, .criar form[data-tipo=reuniao] .so-tarefa { display: none !important; }
-#avisos p:has(button) { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 5px; } #avisos button { min-height: 44px; padding: 0 6px; color: #5fd092; font-weight: 700; }
+#avisos p:has(button) { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 5px; } #avisos button { flex: none; white-space: nowrap; min-height: 44px; padding: 0 6px; color: #5fd092; font-weight: 700; }
 .menu { display: grid; gap: 4px; } .menu button { padding: 12px 14px; border-radius: 14px; } .menu button:hover { background: var(--relevo); } .menu b, .menu small { display: block; }
 .especies label { padding-inline: 6px; } .pasta footer { flex-wrap: wrap; gap: 6px; }
 .titulo-cartao { font-size: 24px !important; font-weight: 700 !important; line-height: 1.25; border-color: transparent; background: none; padding: 6px 10px; margin: -8px -10px 0; width: calc(100% + 20px); resize: none; }
@@ -318,11 +318,16 @@ legend { padding: 0; margin-bottom: 8px; font-size: 15px; font-weight: 600; }
 .meta .barra { height: 12px; } .meta footer { flex-wrap: wrap; } .meta footer p { flex: 1 1 200px; color: var(--suave); } .meta .link { display: inline-flex; align-items: center; }
 .passo h2::first-letter { text-transform: uppercase; }
 .resumo { flex: 1; } .resumo b { font-size: 19px; }
-.funil .lista { flex: 1 0 224px; width: 224px; } .funil .lista header { min-height: 40px; } .funil .lista h2 { font-size: 16px; } .funil .lista header span { font-size: 14px; font-weight: 600; } .funil .lista .vazio { padding: 8px 6px; font-size: 15px; } .funil .cartoes:empty { min-height: 0; }
+.funil .lista { flex: 1 0 200px; width: 200px; } .funil .perdido:not(:has(.cartao)) { display: none; } .funil { gap: 10px; } .funil .lista { padding: 10px; } .funil .lista header { min-height: 40px; } .funil .lista h2 { font-size: 16px; } .funil .lista header span { font-size: 14px; font-weight: 600; } .funil .lista .vazio { padding: 8px 6px; font-size: 15px; } .funil .cartoes:empty { min-height: 0; }
+.lista.fazendo { display: block; }
 .lista.ganho { background: light-dark(#dcecdc, #1f3527); }
-.venda > button:first-child { display: grid; gap: 2px; width: 100%; } .venda strong { font-size: 18px; margin-top: 4px; } .venda .rodape { min-height: 32px; }
-.venda .rodape { gap: 6px; } .venda .rodape .ico { display: none; } .venda .avancar .ico { display: block; } .venda .rodape > span { overflow-wrap: normal; min-width: min-content; } .venda .prazo { white-space: normal; line-height: 1.25; }
-.avancar { flex: none; display: grid; place-items: center; width: 44px; height: 36px; margin: 0 -6px -4px 0; border-radius: 99px; background: var(--relevo); color: var(--tinta); } .avancar .ico { width: 20px; height: 20px; }
+.venda > button:first-child { display: grid; gap: 2px; width: 100%; } .venda .rodape { flex-wrap: wrap; min-height: 26px; margin-top: 2px; gap: 2px 8px; } .venda strong { flex: none; white-space: nowrap; font-size: 16px; color: var(--tinta); } .venda .rodape > span { overflow-wrap: normal; min-width: min-content; }
+/* O próximo passo é o maior alvo do cartão. */
+.passar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 10px; width: 100%; } .passar .botao { flex: 1 0 auto; padding-inline: 10px; } .passar .botao .ico { width: 18px; height: 18px; } .passar .link { min-height: 36px; padding: 0 4px; font-size: 14px; font-weight: 500; color: var(--suave); text-decoration: none; white-space: nowrap; }
+.lista .rapida { display: flex; gap: 8px; margin-bottom: 8px; } .lista .rapida input { margin: 0; background: var(--folha); } .rapida .botao { flex: none; width: 46px; padding: 0; }
+.passinhos { grid-column: 1 / -1; display: flex; gap: 5px; } .passinhos i { flex: 1; height: 10px; border-radius: 9px; background: var(--relevo); transition: background-color .3s; } .passinhos .cheio { background: var(--acento); }
+@media (min-width: 861px) { .rapida .botao { display: none; } .lista .rapida input { padding-inline: 12px; font-size: 15px; } }
+#conteudo > .p-minhas { margin-bottom: 22px; }
 .dinheiro { position: relative; display: block; } .dinheiro i { position: absolute; left: 14px; top: 0; bottom: 0; display: grid; place-items: center; font-style: normal; font-weight: 400; color: var(--suave); } .dinheiro input { padding-left: 44px !important; }
 .filtrar { max-width: 440px !important; margin: 0 0 16px !important; } #conteudo > .filtrar { margin-inline: 0; }
 .linhas .contato { display: flex; align-items: center; gap: 8px; } .linhas .contato > button { flex: 1; } .linhas .contato > .botao { width: auto; min-height: 44px; padding: 8px 16px; border-radius: 99px; font-size: 15px; background: var(--relevo); }
@@ -391,7 +396,8 @@ form[data-ocupado] .capsulas i:has(em) { animation: onda .8s calc(var(--i) * 70m
 @media (max-width: 560px) {
   .titulo:has(.abas) .frase { flex: 1 1 0; } .abas { order: 2; flex: 1 1 100%; } .abas a { flex: 1; padding: 0 8px; } .titulo p { font-size: 15px; } .cartela { padding: 16px; } .fatos { grid-template-columns: 1fr 1fr; justify-content: stretch; } .painel { gap: 10px; } .p-numeros { grid-template-columns: 1fr 1fr; } .com-arvore { grid-template-columns: minmax(0, 1fr) 92px; column-gap: 14px; } .com-arvore > :is(.barra, footer) { grid-column: 1 / -1; } .com-arvore .meta-topo { display: block; } .com-arvore .meta-lado { display: flex; align-items: baseline; gap: 6px; text-align: left; } .clareira { grid-row: 1; margin: -18px -18px 0 0; padding: 12px 8px; border-radius: 0 0 0 20px; } .clareira .arvore { width: 74px; } .meses small { font-size: 12px; } .meses small span { display: none; }
   .janela > footer { gap: 6px; justify-content: flex-end; } .janela > footer > .cresce { display: none; } .janela > footer .botao { padding-inline: 13px; } .janela > footer > .perigo:first-child:not(:last-child) { margin-right: auto; } .tipos-meta { grid-template-columns: 1fr; } .tipos-meta label { padding: 9px 12px; }
-  .funil .lista { flex: none; width: 80vw; } .meta { padding: 18px; } .porta { padding: 32px 20px 26px; } .anotar { flex-wrap: wrap; } .anotar input { flex: 1 1 60%; } .meses { gap: 4px; }
+  /* No celular, os passos descem a tela: nada para arrastar de lado. */
+  .funil { flex-direction: column; margin-inline: 0 !important; padding-inline: 0; overflow: visible; gap: 10px; } .funil .lista { flex: none; width: 100%; } .funil .perdido:not(:has(.cartao)) { display: none; } .meta { padding: 18px; } .porta { padding: 32px 20px 26px; } .anotar { flex-wrap: wrap; } .anotar input { flex: 1 1 60%; } .meses { gap: 4px; }
   .bosque { grid-template-columns: repeat(3, 1fr); padding: 0 6px; --chao-sobe: 18px; } .bosque a { padding: 28px 4px 0; } .chao { padding-bottom: 20px; } .bosque b { font-size: 15px; line-height: 1.25; }
   .titulo.projeto h1 { font-size: 22px; } .titulo.projeto .botao { padding-inline: 16px; }
   .pasta { grid-template-columns: 76px 1fr; padding: 16px; } .tres { grid-template-columns: 1fr 1fr; } .tres label:first-child { grid-column: 1/-1; }

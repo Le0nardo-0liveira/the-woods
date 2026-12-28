@@ -1,5 +1,5 @@
 // Mostra o resultado na hora, antes de o servidor responder. Se ele recusar, tudo volta como estava.
-import { S, indexar, hoje } from './base.js?v=afd32bc96e';
+import { S, indexar, hoje } from './base.js?v=807d51b274';
 
 let provisorio = 0;
 const acha = (lista, id) => S[lista].find((x) => x.id === Number(id));
@@ -47,7 +47,7 @@ const previsoes = {
     const i = d.antes ? outros.findIndex((x) => x.id === Number(d.antes)) : -1;
     outros.splice(i < 0 ? outros.length : i, 0, n);
     const fechou = ['ganho', 'perdido'].includes(d.fase);
-    const a = mudar(n, { fase: d.fase, fechado: d.fase === n.fase ? n.fechado : fechou ? hoje() : null }), b = trocarLista('negocios', outros);
+    const a = mudar(n, { fase: d.fase, fechado: d.fase === n.fase ? n.fechado : fechou ? hoje() : null, vendido_em: ['vendido', 'fazendo', 'ganho'].includes(d.fase) ? n.vendido_em ?? hoje() : null }), b = trocarLista('negocios', outros);
     return () => { a(); b(); };
   },
   'negocio.excluir': (d) => tirar('negocios', [Number(d.id)]),

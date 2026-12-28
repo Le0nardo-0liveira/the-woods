@@ -1,13 +1,13 @@
 // Liga tudo: rotas, cliques, formulários, arrastar cartões e tempo real.
-import { S, html, chamar, carregar, limparDados, nome, projeto, hoje, somar, horarioLivre, minutos, relogio, paraData, paraTexto } from './base.js?v=afd32bc96e';
-import { naNuvem, escutarNuvem } from './nuvem.js?v=afd32bc96e';
-import { medir, fluir } from './fluido.js?v=afd32bc96e';
-import { remendar } from './remendo.js?v=afd32bc96e';
-import { adiantar } from './adiantar.js?v=afd32bc96e';
-import { ligarAvisos, desligarAvisos, conferirAvisos } from './sino.js?v=afd32bc96e';
-import * as T from './telas.js?v=afd32bc96e';
-import * as D from './dialogos.js?v=afd32bc96e';
-import * as V from './vendas.js?v=afd32bc96e';
+import { S, html, chamar, carregar, limparDados, nome, projeto, hoje, somar, horarioLivre, minutos, relogio, paraData, paraTexto } from './base.js?v=807d51b274';
+import { naNuvem, escutarNuvem } from './nuvem.js?v=807d51b274';
+import { medir, fluir } from './fluido.js?v=807d51b274';
+import { remendar } from './remendo.js?v=807d51b274';
+import { adiantar } from './adiantar.js?v=807d51b274';
+import { ligarAvisos, desligarAvisos, conferirAvisos } from './sino.js?v=807d51b274';
+import * as T from './telas.js?v=807d51b274';
+import * as D from './dialogos.js?v=807d51b274';
+import * as V from './vendas.js?v=807d51b274';
 
 const app = document.getElementById('app');
 const avisos = document.getElementById('avisos');
@@ -138,6 +138,15 @@ function contarNovidades() {
     const a = e.depende && S.etapas.find((x) => x.id === e.depende);
     if (a && e.dono === S.eu && e.status === 'fila' && a.status === 'pronto' && etapas.has(a.id) && etapas.get(a.id) !== 'pronto') avisar(`${a.nome} ficou pronto. Você já pode começar ${e.nome} em ${projeto(e.projeto).nome}.`);
   }
+}
+// Passa a venda para outro passo. O aviso diz como ficou a meta e deixa desfazer.
+async function passarVenda(n, para) {
+  const { id, titulo, dono, fase: de } = n;
+  await fazer('negocio.mover', { id, fase: para });
+  document.querySelectorAll('#avisos .de-venda').forEach((a) => a.remove());
+  // O cartão já mudou de lugar, e um aviso cobriria o próximo botão. Só os marcos avisam.
+  if (['conversa', 'fazendo'].includes(para)) return;
+  avisar(para === 'vendido' ? `Vendido!${V.andamento(dono, 'vendas')}` : para === 'ganho' ? `Terminado! ${n.valor ? `${V.reais(achar('negocios', id).valor)} nas vendas concluídas.` : 'Conta nas vendas concluídas.'}${V.andamento(dono, 'valor')}` : `${titulo}: ${V.FASES[para]}.`, false, { texto: 'Desfazer', acao: () => fazer('negocio.mover', { id, fase: de }).catch(mostrarErro) }).classList.add('de-venda');
 }
 async function fazer(acao, dados) {
   const desfazer = adiantar(acao, dados);
@@ -281,12 +290,10 @@ const acoes = {
   // ---------- vendas ----------
   novaVenda: (el) => V.janelaVenda(num(el, 'contato')),
   abrirVenda: (el) => V.verVenda(num(el)),
-  avancarVenda: async (el) => {
-    const n = achar('negocios', num(el)), de = n.fase, para = V.seguinte(de);
-    await fazer('negocio.mover', { id: n.id, fase: para });
-    avisar(para === 'ganho' ? `Venda ganha: ${V.reais(n.valor)}.` : `${n.titulo} foi para ${V.FASES[para]}.`, false, { texto: 'Desfazer', acao: () => fazer('negocio.mover', { id: n.id, fase: de }).catch(mostrarErro) });
-  },
-  excluirVenda: (el) => { const n = achar('negocios', num(el)); D.confirmar('Excluir venda?', `“${n.titulo}” será apagada com o histórico${n.fase === 'ganho' ? ' e sai da meta do mês' : ''}. Não dá para desfazer.`, 'Excluir', () => fazer('negocio.excluir', { id: n.id })); },
+  avancarVenda: (el) => { const n = achar('negocios', num(el)), para = V.seguinte(n); return ['vendido', 'ganho'].includes(para) && !n.valor ? V.janelaVendido(n, para) : passarVenda(n, para); },
+  pularValor: (el) => { D.fechar(); return passarVenda(achar('negocios', num(el)), el.dataset.para); },
+  naoVendeu: (el) => passarVenda(achar('negocios', num(el)), 'perdido'),
+  excluirVenda: (el) => { const n = achar('negocios', num(el)); D.confirmar('Excluir venda?', `“${n.titulo}” será apagada com o histórico${n.fase === 'ganho' ? ' e sai das vendas concluídas' : ''}. Não dá para desfazer.`, 'Excluir', () => fazer('negocio.excluir', { id: n.id })); },
   vendaVirarProjeto: (el) => { const n = achar('negocios', num(el)), c = S.contatos.find((x) => x.id === n.contato); D.janelaProjeto(undefined, { nome: n.titulo.slice(0, 80), cliente: c ? c.empresa || c.nome : '' }); },
   filtrarVendas: (el) => { vendas.quem = el.dataset.v; desenhar(); },
   novoContato: () => V.janelaContato(),
@@ -396,7 +403,15 @@ const formularios = {
   novoItem: async (d, f) => { if (d.texto.trim()) { f.reset(); await fazer('item.criar', { ...d, cartao: num(f, 'cartao') }); } },
   comentar: async (d, f) => { if (d.texto.trim()) { f.reset(); await fazer('comentario.criar', { ...d, cartao: num(f, 'cartao') }); } },
   reuniao: (d, f, v) => salvar(f.dataset.id ? 'evento.editar' : 'evento.criar', { ...d, id: num(f), pessoas: v.getAll('pessoas') }),
-  venda: (d) => salvar('negocio.criar', { ...d, ...V.lerCliente(d.cliente), cliente: V.lerCliente(d.cliente).cliente ?? '', valor: V.lerReais(d.valor) }),
+  // Um nome e Enter: já entra em "Entrei em contato".
+  contatoRapido: async (d, f) => { if (d.cliente.trim()) { f.reset(); await fazer('negocio.criar', { titulo: d.cliente.trim(), dono: S.eu, valor: 0, cliente: '', ...V.lerCliente(d.cliente) }); } },
+  vendido: async (d, f) => {
+    const n = achar('negocios', num(f)), valor = V.lerReais(d.valor);
+    if (valor) await fazer('negocio.editar', { id: n.id, valor });
+    D.fechar();
+    await passarVenda(n, f.dataset.para);
+  },
+  venda: (d) => salvar('negocio.criar', { ...d, titulo: d.titulo.trim() || d.cliente.trim(), ...V.lerCliente(d.cliente), cliente: V.lerCliente(d.cliente).cliente ?? '', valor: V.lerReais(d.valor) }),
   registro: async (d, f) => { if (d.texto.trim()) { f.reset(); await fazer('registro.criar', { ...d, negocio: num(f, 'negocio') }); } },
   contato: (d, f) => salvar(f.dataset.id ? 'contato.editar' : 'contato.criar', { ...d, id: num(f) }),
   metas: (d, f) => salvar('meta.definir', { mes: f.dataset.mes, metas: [{ pessoa: null, valor: V.lerReais(d.time) }] }),
