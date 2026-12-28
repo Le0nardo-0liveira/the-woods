@@ -1,7 +1,7 @@
 // Vendas: funil, contatos e metas. Telas e janelas.
-import { S, html, icone, avatar, nome, prazo, hoje, somar, dias, formatar, faz, paraTexto, pessoa } from './base.js?v=6991f96aac';
-import { arvore } from './arvores.js?v=6991f96aac';
-import { abrir, topo, base, opcoes, selPessoa } from './dialogos.js?v=6991f96aac';
+import { S, html, icone, avatar, nome, prazo, hoje, somar, dias, formatar, faz, pessoa } from './base.js?v=afd32bc96e';
+import { arvore } from './arvores.js?v=afd32bc96e';
+import { abrir, topo, base, opcoes, selPessoa } from './dialogos.js?v=afd32bc96e';
 
 export const FASES = { novo: 'Novo', conversa: 'Conversa', proposta: 'Proposta', negociacao: 'Negociação', ganho: 'Ganho', perdido: 'Perdido' };
 const ORDEM = Object.keys(FASES);
@@ -38,7 +38,6 @@ const conta = (n, um, varios) => `${n.toLocaleString('pt-BR')} ${n === 1 ? um : 
 export const TIPOS_META = {
   valor: { nome: 'Valor vendido', nota: 'Soma das vendas ganhas.', le: (m, p) => somarValor(ganhas(m, p)), diz: (n) => reais(n) },
   vendas: { nome: 'Vendas fechadas', nota: 'Quantidade de vendas ganhas.', le: (m, p) => ganhas(m, p).length, diz: (n) => conta(n, 'venda', 'vendas') },
-  contatos: { nome: 'Contatos com clientes', nota: 'Ligações, mensagens e reuniões anotadas no histórico das vendas.', le: (m, p) => S.registros.filter((r) => r.pessoa === p && ['ligacao', 'mensagem', 'reuniao'].includes(r.tipo) && mesDe(paraTexto(new Date(r.quando))) === m).length, diz: (n) => conta(n, 'contato', 'contatos') },
   reunioes: { nome: 'Reuniões', nota: 'Reuniões do calendário com a pessoa, depois que terminam.', le: (m, p) => S.eventos.filter((e) => mesDe(e.data) === m && e.pessoas.includes(p) && jaFoi(e)).length, diz: (n) => conta(n, 'reunião', 'reuniões') },
   tarefas: { nome: 'Tarefas concluídas', nota: 'Cartões da pessoa que chegaram em Pronto.', le: (m, p) => S.cartoes.filter((c) => c.dono === p && c.pronto_em && mesDe(c.pronto_em) === m).length, diz: (n) => conta(n, 'tarefa', 'tarefas') },
   etapas: { nome: 'Etapas entregues', nota: 'Etapas de projeto da pessoa marcadas como prontas.', le: (m, p) => S.etapas.filter((e) => e.dono === p && e.pronto_em && mesDe(e.pronto_em) === m).length, diz: (n) => conta(n, 'etapa', 'etapas') },
@@ -111,7 +110,7 @@ function contatos(v) {
 function metas(v) {
   const m = v.mes ?? mesDe(hoje());
   const gente = S.todas.map((p) => ({ p: p.id, saiu: p.saiu, metas: metasDe(m, p.id), feito: somarValor(ganhas(m, p.id)) })).filter((x) => !x.saiu || x.metas.length || x.feito);
-  const antes = andarMes(m, -1), repete = !S.metas.some((x) => x.mes === m && x.pessoa) && S.metas.some((x) => x.mes === antes && S.pessoas.some((p) => p.id === x.pessoa));
+  const repete = !S.pessoas.some((p) => metasDe(m, p.id).length) && metasDoMesAntes(m).length > 0;
   const fechadas = ganhas(m).sort((a, b) => b.fechado.localeCompare(a.fechado));
   return html`<div class="ferramentas"><div class="passo"><button class="so-icone" data-a="andarMes" data-m="${andarMes(m, -1)}" aria-label="Mês anterior">${icone('antes')}</button><h2 aria-live="polite">${nomeMes(m)}</h2><button class="so-icone" data-a="andarMes" data-m="${andarMes(m, 1)}" aria-label="Próximo mês">${icone('depois')}</button></div></div>
     ${cartaoMeta(m)}
@@ -240,4 +239,4 @@ export function lerMeta(d, p, antigo) {
   if (!n) throw new Error('A meta precisa ser maior que zero.');
   return [...(antigo && antigo !== d.tipo ? [{ pessoa: p, tipo: antigo, valor: 0 }] : []), { pessoa: p, tipo: d.tipo, valor: n }];
 }
-export const metasDoMesAntes = (m) => S.metas.filter((x) => x.mes === andarMes(m, -1) && S.pessoas.some((p) => p.id === x.pessoa)).map((x) => ({ pessoa: x.pessoa, tipo: x.tipo ?? 'valor', valor: x.valor }));
+export const metasDoMesAntes = (m) => S.metas.filter((x) => x.mes === andarMes(m, -1) && TIPOS_META[x.tipo ?? 'valor'] && S.pessoas.some((p) => p.id === x.pessoa)).map((x) => ({ pessoa: x.pessoa, tipo: x.tipo ?? 'valor', valor: x.valor }));

@@ -1,5 +1,5 @@
 // Mostra o resultado na hora, antes de o servidor responder. Se ele recusar, tudo volta como estava.
-import { S, indexar, hoje } from './base.js?v=6991f96aac';
+import { S, indexar, hoje } from './base.js?v=afd32bc96e';
 
 let provisorio = 0;
 const acha = (lista, id) => S[lista].find((x) => x.id === Number(id));
