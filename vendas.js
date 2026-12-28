@@ -1,7 +1,7 @@
 // Vendas: funil, contatos e metas. Telas e janelas.
-import { S, html, icone, avatar, nome, prazo, hoje, somar, dias, formatar, faz, pessoa } from './base.js?v=807d51b274';
-import { arvore } from './arvores.js?v=807d51b274';
-import { abrir, topo, base, opcoes, selPessoa } from './dialogos.js?v=807d51b274';
+import { S, html, icone, avatar, nome, prazo, hoje, somar, dias, formatar, faz, pessoa } from './base.js?v=e61cbcbc91';
+import { arvore } from './arvores.js?v=e61cbcbc91';
+import { abrir, topo, base, opcoes, selPessoa } from './dialogos.js?v=e61cbcbc91';
 
 // O caminho da venda. O dinheiro só conta em "Terminado". "Não vendeu" fica fora do caminho.
 export const FASES = { novo: 'Entrei em contato', conversa: 'Conversando', vendido: 'Vendido', fazendo: 'Fazendo', ganho: 'Terminado', perdido: 'Não vendeu' };
@@ -16,6 +16,14 @@ const fechada = (n) => ['ganho', 'perdido'].includes(n.fase);
 // Aberta: ainda não vendeu. Em andamento: vendeu, mas falta terminar.
 const andando = (n) => ['vendido', 'fazendo'].includes(n.fase);
 const aberto = (n) => !fechada(n) && !andando(n);
+// Parte de cada pessoa em Vendas: a mesma regra está em regras.js. Banco sem a atualização 9: todos mexem em tudo.
+export const PARTES = { comercial: 'Comercial', producao: 'Produção', tudo: 'Tudo' };
+const minhaParte = () => (S.eu === S.dono ? 'tudo' : pessoa(S.eu).vendas ?? 'tudo');
+const doComercial = (f) => !['fazendo', 'ganho'].includes(f);
+export const podeVender = () => minhaParte() !== 'producao';
+const podeMudar = (n) => minhaParte() === 'tudo' || (minhaParte() === 'comercial') === doComercial(n.fase);
+export const podeMover = (n, para) => minhaParte() === 'tudo' || [n.fase, para].every((f) => (minhaParte() === 'comercial' ? doComercial(f) : ['vendido', 'fazendo', 'ganho'].includes(f)));
+export const recado = () => ({ comercial: 'Você cuida da venda até Vendido. Depois, é com a Produção.', producao: 'Você cuida de Fazendo e Terminado. As outras etapas são do Comercial.' })[minhaParte()];
 const contatoDe = (n) => S.contatos.find((c) => c.id === n.contato);
 const somarValor = (lista) => lista.reduce((t, n) => t + n.valor, 0);
 
@@ -77,7 +85,7 @@ const cartaoMeta = (m, link, planta) => {
 export function telaVendas(aba, v) {
   const abas = [['', 'Funil'], ['contatos', 'Contatos'], ['metas', 'Metas']];
   return html`<header class="titulo"><div class="frase"><h1>Vendas</h1></div>
-    <nav class="abas" aria-label="Partes de vendas">${abas.map(([a, t]) => html`<a href="#/vendas${a && `/${a}`}" ${aba === a && html`aria-current="page"`}>${t}</a>`)}</nav>${aba === 'contatos' ? html`<button class="botao" data-a="novoContato">Novo contato</button>` : html`<button class="botao" data-a="novaVenda">Nova venda</button>`}</header>
+    <nav class="abas" aria-label="Partes de vendas">${abas.map(([a, t]) => html`<a href="#/vendas${a && `/${a}`}" ${aba === a && html`aria-current="page"`}>${t}</a>`)}</nav>${aba === 'contatos' ? html`<button class="botao" data-a="novoContato">Novo contato</button>` : podeVender() && html`<button class="botao" data-a="novaVenda">Nova venda</button>`}</header>
     ${aba === 'contatos' ? contatos(v) : aba === 'metas' ? metas(v) : funil(v)}`;
 }
 
@@ -88,19 +96,20 @@ function funil(v) {
   return html`${minhasMetas(este) || cartaoMeta(este, true)}
     <div class="ferramentas"><p class="resumo">${falta > 0 && html`<b>${reais(falta)}</b> para terminar`}</p>
       <div class="troca" role="group" aria-label="Vendas de quem">${[['todos', 'Do time'], ['eu', 'Minhas']].map(([k, t]) => html`<button data-a="filtrarVendas" data-v="${k}" aria-pressed="${v.quem === k}">${t}</button>`)}</div></div>
-    <div class="quadro funil" data-rola="funil">${ORDEM.map((f) => {
+    ${recado() && html`<p class="nota parte">${recado()}</p>`}<div class="quadro funil" data-rola="funil">${ORDEM.map((f) => {
     // Vendas fechadas de outros meses ficam nas Metas, para as colunas não crescerem sem fim. As fechadas agora vêm primeiro.
     const ns = meus.filter((n) => passo(n) === f && (!fechada(n) || mesDe(n.fechado) === este));
     if (fechada({ fase: f })) ns.reverse();
     return html`<section class="lista ${f}" data-fase="${f}" aria-label="${FASES[f]}"><header><h2>${FASES[f]}</h2><span>${ns.length > 0 && ns.length}</span></header>
-      ${f === 'novo' && html`<form class="rapida" data-f="contatoRapido"><label class="so-leitor" for="contato-rapido">Com quem você falou?</label><input id="contato-rapido" name="cliente" maxlength="80" placeholder="Com quem você falou?" autocomplete="off" enterkeyhint="done"><button class="botao forte" aria-label="Adicionar">${icone('mais')}</button></form>`}
+      ${f === 'novo' && podeVender() && html`<form class="rapida" data-f="contatoRapido"><label class="so-leitor" for="contato-rapido">Com quem você falou?</label><input id="contato-rapido" name="cliente" maxlength="80" placeholder="Com quem você falou?" autocomplete="off" enterkeyhint="done"><button class="botao forte" aria-label="Adicionar">${icone('mais')}</button></form>`}
       <div class="cartoes" data-rola="f${f}">${ns.map(cartaoVenda)}</div></section>`;
   })}</div>`;
 }
 function cartaoVenda(n) {
   const c = contatoDe(n), prox = seguinte(n), marco = ['vendido', 'ganho'].includes(prox), quem = c ? c.empresa || c.nome : '';
-  return html`<div class="cartao venda" draggable="true" data-negocio="${n.id}" data-id="${n.id}"><button data-a="abrirVenda" data-id="${n.id}"><b>${n.titulo}</b>${quem && quem !== n.titulo && html`<small>${quem}</small>`}<span class="rodape">${n.valor > 0 && html`<strong>${reais(n.valor)}</strong>`}${aberto(n) && n.proximo && html`<span><span class="so-leitor">Retornar: </span>${prazo(n.proximo)}</span>`}<span class="cresce"></span>${n.dono && avatar(n.dono, 'p')}</span></button>
-    ${prox && html`<div class="passar"><button class="botao ${marco && 'forte'}" data-a="avancarVenda" data-id="${n.id}" aria-label="${n.titulo}: passar para ${FASES[prox]}">${FASES[prox]}${!marco && icone('depois')}</button>${prox === 'vendido' && html`<button class="link" data-a="naoVendeu" data-id="${n.id}" aria-label="${n.titulo}: não vendeu">Não vendeu</button>`}</div>`}</div>`;
+  const mexe = podeMover(n, n.fase);
+  return html`<div class="cartao venda" draggable="${String(mexe)}" data-negocio="${n.id}" data-id="${n.id}"><button data-a="abrirVenda" data-id="${n.id}"><b>${n.titulo}</b>${quem && quem !== n.titulo && html`<small>${quem}</small>`}<span class="rodape">${n.valor > 0 && html`<strong>${reais(n.valor)}</strong>`}${aberto(n) && n.proximo && html`<span><span class="so-leitor">Retornar: </span>${prazo(n.proximo)}</span>`}<span class="cresce"></span>${n.dono && avatar(n.dono, 'p')}</span></button>
+    ${prox && podeMover(n, prox) && html`<div class="passar"><button class="botao ${marco && 'forte'}" data-a="avancarVenda" data-id="${n.id}" aria-label="${n.titulo}: passar para ${FASES[prox]}">${FASES[prox]}${!marco && icone('depois')}</button>${prox === 'vendido' && html`<button class="link" data-a="naoVendeu" data-id="${n.id}" aria-label="${n.titulo}: não vendeu">Não vendeu</button>`}</div>`}</div>`;
 }
 // Depois de vender ou terminar: diz como ficou a meta de quem cuida da venda.
 export function andamento(p, tipo) {
@@ -211,10 +220,11 @@ export function verVenda(id) {
     const n = S.negocios.find((x) => x.id === id);
     if (!n) return null;
     const c = contatoDe(n), hist = S.registros.filter((r) => r.negocio === id).reverse(), w = c && zap(c.telefone);
-    const campo = (k) => html`id="vd-${k}" data-c="campoVenda" data-id="${id}" name="${k}"`;
-    return html`<div class="janela larga">${topo('Venda')}
+    const muda = podeMudar(n), fases = Object.entries(FASES).filter(([k]) => k === passo(n) || podeMover(n, k));
+    const campo = (k) => html`id="vd-${k}" data-c="campoVenda" data-id="${id}" name="${k}" ${!muda && 'disabled'}`;
+    return html`<div class="janela larga">${topo('Venda')}${!muda && html`<p class="nota">${recado()}</p>`}
       <label><span class="so-leitor">O que está vendendo</span><textarea class="titulo-cartao" rows="1" ${campo('titulo')} maxlength="120">${n.titulo}</textarea></label>
-      <div class="quatro"><label>Fase<select id="vd-fase" data-c="moverVenda" data-id="${id}">${opcoes(Object.entries(FASES), passo(n))}</select></label>${campoValor('Valor', campo('valor'), n.valor)}
+      <div class="quatro"><label>Fase<select id="vd-fase" data-c="moverVenda" data-id="${id}" ${fases.length < 2 && 'disabled'}>${opcoes(fases, passo(n))}</select></label>${campoValor('Valor', campo('valor'), n.valor)}
         <label>Cliente<select ${campo('contato')}><option value="">Nenhum</option>${opcoes(emOrdem().map((x) => [x.id, nomeContato(x)]), n.contato)}</select></label><label>Quem cuida<select ${campo('dono')}>${selPessoa(n.dono)}</select></label>
         ${aberto(n) ? html`<label>Retornar em<input type="date" ${campo('proximo')} value="${n.proximo}"></label>` : fechada(n) && html`<label>${n.fase === 'ganho' ? 'Terminada em' : 'Fechada em'}<input type="date" ${campo('fechado')} value="${n.fechado}" required></label>`}
         ${n.fase === 'perdido' && html`<label>Por que perdeu<input ${campo('motivo')} value="${n.motivo}" maxlength="300" autocomplete="off"></label>`}</div>
@@ -222,7 +232,7 @@ export function verVenda(id) {
       <h3>Histórico</h3>
       <form class="falar anotar" data-f="registro" data-negocio="${id}"><label class="so-leitor" for="tipo-registro">Tipo</label><select id="tipo-registro" name="tipo">${opcoes(Object.entries(TIPOS), 'nota')}</select><label class="so-leitor" for="novo-registro">Anotação</label><input id="novo-registro" name="texto" maxlength="2000" placeholder="O que foi combinado" autocomplete="off"><button class="botao">Anotar</button></form>
       <ul class="falas">${hist.map((r) => html`<li data-id="${r.id}">${avatar(r.pessoa)}<div><b>${nome(r.pessoa)}</b> <small>${r.tipo !== 'sistema' && `${TIPOS[r.tipo]}, `}${faz(r.quando)}</small><p>${textoRegistro(r)}</p></div></li>`)}</ul>
-      <p class="erro" role="alert"></p><footer><button class="botao perigo" data-a="excluirVenda" data-id="${id}">Excluir venda</button></footer></div>`;
+      <p class="erro" role="alert"></p>${muda && html`<footer><button class="botao perigo" data-a="excluirVenda" data-id="${id}">Excluir venda</button></footer>`}</div>`;
   };
   const c = desenhar();
   if (c) abrir(c, desenhar);
@@ -235,7 +245,7 @@ export function janelaContato(c) {
     <label>Empresa<input name="empresa" value="${c?.empresa}" maxlength="80"></label>
     <div class="dois"><label>Telefone<input name="telefone" type="tel" value="${c?.telefone}" maxlength="30" placeholder="(61) 90000-0000"></label><label>E-mail<input name="email" type="email" value="${c?.email}" maxlength="120"></label></div>
     <label>Anotações<textarea name="notas" rows="2" maxlength="2000">${c?.notas}</textarea></label>
-    ${c && html`<div><h3>Vendas</h3>${vs.length ? html`<ul class="linhas">${vs.map((n) => html`<li><button type="button" data-a="abrirVenda" data-id="${n.id}"><span class="cresce"><b>${n.titulo}</b><small>${FASES[passo(n)]}</small></span><b>${reais(n.valor)}</b></button></li>`)}</ul>` : html`<p class="vazio">Nenhuma venda com este contato.</p>`}<button type="button" class="link" data-a="novaVenda" data-contato="${c.id}">Nova venda</button></div>`}`,
+    ${c && html`<div><h3>Vendas</h3>${vs.length ? html`<ul class="linhas">${vs.map((n) => html`<li><button type="button" data-a="abrirVenda" data-id="${n.id}"><span class="cresce"><b>${n.titulo}</b><small>${FASES[passo(n)]}</small></span><b>${reais(n.valor)}</b></button></li>`)}</ul>` : html`<p class="vazio">Nenhuma venda com este contato.</p>`}${podeVender() && html`<button type="button" class="link" data-a="novaVenda" data-contato="${c.id}">Nova venda</button>`}</div>`}`,
   c ? 'Salvar' : 'Criar contato', c && html`<button type="button" class="botao perigo" data-a="excluirContato" data-id="${c.id}">Excluir</button>`));
 }
 

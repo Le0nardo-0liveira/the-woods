@@ -309,6 +309,9 @@ legend { padding: 0; margin-bottom: 8px; font-size: 15px; font-weight: 600; }
 #linha-avisos:empty { display: none; } #linha-avisos + .tema { margin-top: -10px; } .tema .nota { flex-basis: 100%; padding-bottom: 8px; }
 .tema > div { display: flex; margin-inline: -10px; } .tema button { min-height: 44px; padding: 0 10px; } .tema button:hover { color: var(--tinta); } .tema [aria-pressed=true] { color: var(--tinta); font-weight: 600; text-decoration: underline; text-underline-offset: 5px; text-decoration-thickness: 2px; text-decoration-color: var(--acento); }
 .acessos li > div { flex-wrap: wrap; } .acessos .cresce { flex: 1 1 75%; } .acessos li > div { gap: 8px; } .acessos .botao { padding-inline: 12px; font-size: 15px; }
+.parte-venda { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: 1 1 100%; } .parte-venda span { font-size: 15px; font-weight: 400; color: var(--suave); } .parte-venda select { width: auto; min-height: 44px; }
+.nota.parte { margin-bottom: 12px; }
+:is(input, select, textarea):disabled { opacity: 1; -webkit-text-fill-color: currentColor; background-color: transparent; border-color: transparent; appearance: none; cursor: default; }
 #avisos { position: fixed; right: 20px; bottom: 20px; z-index: 5; display: grid; gap: 8px; max-width: min(380px, calc(100vw - 32px)); } #avisos p { padding: 14px 20px; border-radius: 16px; background: var(--mata); color: #f5f5f7; font-weight: 600; box-shadow: 0 8px 30px #0005, 0 0 0 1px #ffffff2e; } #avisos .ruim { background: #8f2114; }
 
 /* vendas */

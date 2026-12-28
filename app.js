@@ -1,13 +1,13 @@
 // Liga tudo: rotas, cliques, formulários, arrastar cartões e tempo real.
-import { S, html, chamar, carregar, limparDados, nome, projeto, hoje, somar, horarioLivre, minutos, relogio, paraData, paraTexto } from './base.js?v=807d51b274';
-import { naNuvem, escutarNuvem } from './nuvem.js?v=807d51b274';
-import { medir, fluir } from './fluido.js?v=807d51b274';
-import { remendar } from './remendo.js?v=807d51b274';
-import { adiantar } from './adiantar.js?v=807d51b274';
-import { ligarAvisos, desligarAvisos, conferirAvisos } from './sino.js?v=807d51b274';
-import * as T from './telas.js?v=807d51b274';
-import * as D from './dialogos.js?v=807d51b274';
-import * as V from './vendas.js?v=807d51b274';
+import { S, html, chamar, carregar, limparDados, nome, projeto, hoje, somar, horarioLivre, minutos, relogio, paraData, paraTexto } from './base.js?v=e61cbcbc91';
+import { naNuvem, escutarNuvem } from './nuvem.js?v=e61cbcbc91';
+import { medir, fluir } from './fluido.js?v=e61cbcbc91';
+import { remendar } from './remendo.js?v=e61cbcbc91';
+import { adiantar } from './adiantar.js?v=e61cbcbc91';
+import { ligarAvisos, desligarAvisos, conferirAvisos } from './sino.js?v=e61cbcbc91';
+import * as T from './telas.js?v=e61cbcbc91';
+import * as D from './dialogos.js?v=e61cbcbc91';
+import * as V from './vendas.js?v=e61cbcbc91';
 
 const app = document.getElementById('app');
 const avisos = document.getElementById('avisos');
@@ -436,6 +436,7 @@ const mudancas = {
   statusEtapa: (el) => fazer('etapa.editar', { id: num(el), status: el.value }),
   campoCartao: (el) => fazer('cartao.editar', { id: num(el), [el.name]: el.value }),
   moverCartao: (el) => fazer('cartao.mover', { id: num(el), lista: Number(el.value) }),
+  parteVenda: async (el) => { const p = achar('pessoas', num(el)); await fazer('pessoa.vendas', { id: p.id, vendas: el.value }); avisar(`Em Vendas, ${p.nome} mexe em: ${V.PARTES[el.value]}.`); },
   moverVenda: (el) => fazer('negocio.mover', { id: num(el), fase: el.value }),
   campoVenda: (el) => fazer('negocio.editar', { id: num(el), [el.name]: el.name === 'valor' ? V.lerReais(el.value) : el.value }),
   marcarItem: (el) => fazer('item.marcar', { id: num(el), feito: el.checked }),
@@ -486,6 +487,7 @@ document.addEventListener('drop', async (e) => {
   const venda = !!c.dataset.negocio, chave = venda ? 'negocio' : 'cartao';
   const dados = { id: num(c, chave), antes: c.nextElementSibling ? num(c.nextElementSibling, chave) : null, ...(venda ? { fase: l.dataset.fase } : { lista: num(l, 'lista') }) };
   soltar(c);
+  if (venda && !V.podeMover(achar('negocios', dados.id), dados.fase)) { avisar(V.recado(), true); return desenhar(); }
   try { await fazer(`${chave}.mover`, dados); } catch (erro) { mostrarErro(erro); desenhar(); }
 });
 document.addEventListener('dragend', () => { if (arrastando) { soltar(arrastando); desenhar(); } });

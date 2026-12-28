@@ -1,10 +1,11 @@
 // Janelas: criar e editar projeto, etapa, cartão, reunião e pedido.
-import { S, html, icone, avatar, nome, pessoa, projeto, etapasDe, itensDe, falasDe, hoje, somar, formatar, minutos, relogio, choques, faz } from './base.js?v=807d51b274';
-import { remendar } from './remendo.js?v=807d51b274';
-import { ESPECIES, arvore } from './arvores.js?v=807d51b274';
-import { ETIQUETAS, disponibilidade } from './telas.js?v=807d51b274';
-import { entenderFrase } from './frase.js?v=807d51b274';
-import { situacaoDosAvisos } from './sino.js?v=807d51b274';
+import { S, html, icone, avatar, nome, pessoa, projeto, etapasDe, itensDe, falasDe, hoje, somar, formatar, minutos, relogio, choques, faz } from './base.js?v=e61cbcbc91';
+import { remendar } from './remendo.js?v=e61cbcbc91';
+import { ESPECIES, arvore } from './arvores.js?v=e61cbcbc91';
+import { ETIQUETAS, disponibilidade } from './telas.js?v=e61cbcbc91';
+import { entenderFrase } from './frase.js?v=e61cbcbc91';
+import { situacaoDosAvisos } from './sino.js?v=e61cbcbc91';
+import { podeVender, PARTES } from './vendas.js?v=e61cbcbc91';
 
 const dlg = document.getElementById('dialogo');
 let refazer = null; // redesenha a janela aberta quando os dados mudam
@@ -56,7 +57,7 @@ export function menuCriar(aberto = null, volta = null) {
         <p class="so-reuniao" id="resumo-reuniao"></p>
         <p class="erro" role="alert"></p>
         <button class="botao forte"><span class="so-tarefa">Criar tarefa</span><span class="so-reuniao">Conferir reunião</span></button></div></form>`}
-    <div class="menu">${[['pedirTarefa', 'Pedir tarefa', 'Peça algo a alguém do time'], ['novaReuniao', 'Marcar reunião', 'Entra direto na agenda de todos'], ['novaVenda', 'Nova venda', 'Entra no funil de vendas'], ['novoProjeto', 'Novo projeto', 'Pasta com entregas e quadro']].map(([a, t, s]) => html`<button data-a="${a}"><b>${t}</b><small>${s}</small></button>`)}</div></div>`);
+    <div class="menu">${[['pedirTarefa', 'Pedir tarefa', 'Peça algo a alguém do time'], ['novaReuniao', 'Marcar reunião', 'Entra direto na agenda de todos'], ...(podeVender() ? [['novaVenda', 'Nova venda', 'Entra no funil de vendas']] : []), ['novoProjeto', 'Novo projeto', 'Pasta com entregas e quadro']].map(([a, t, s]) => html`<button data-a="${a}"><b>${t}</b><small>${s}</small></button>`)}</div></div>`);
   if (!volta) return;
   lerFrase();
   const c = dlg.querySelector('form').elements;
@@ -205,7 +206,7 @@ export const janelaPerfil = () => abrir(base('Configurações', 'perfil', '', ht
     <div id="linha-avisos">${linhaAvisos()}</div>
     <div class="tema" role="group" aria-labelledby="tema-nome"><span id="tema-nome">Aparência</span><div>${Object.entries(TEMAS).map(([k, t]) => html`<button type="button" data-a="tema" data-v="${k}" aria-pressed="${window.tema.ler() === k}">${t}</button>`)}</div></div>`, 'Salvar'));
 export const janelaSenha = () => abrir(base('Trocar senha', 'senha', '', html`<label>Senha atual<input name="atual" type="password" required maxlength="200" autocomplete="current-password"></label><label>Senha nova<input name="senha" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></label><p class="nota">Seus outros aparelhos vão pedir a senha nova.</p>`, 'Trocar'));
-export const janelaAcessos = () => abrir(html`<div class="janela">${topo('Administrar time')}${S.codigo && html`<form class="falar" data-f="codigo"><label class="cresce">Código da equipe<input id="codigo-equipe" name="codigo" value="${S.codigo}" required minlength="8" maxlength="60" autocomplete="off"></label><button class="botao">Trocar</button></form><p class="nota">Mande o endereço do site e este código para quem vai entrar no time. Trocar não afeta quem já entrou.</p>`}<p class="nota">Para quem esqueceu a senha: gere um link e mande só para a pessoa. Vale por 24 horas, uma vez.</p><ul class="linhas acessos">${S.pessoas.filter((p) => p.id !== S.eu).map((p) => html`<li><div>${avatar(p.id)}<span class="cresce"><b>${p.nome}</b><small>${p.funcao}</small></span><button class="botao" data-a="linkSenha" data-id="${p.id}">Gerar link</button><button class="botao" data-a="passarAdmin" data-id="${p.id}">Tornar administrador</button><button class="botao perigo" data-a="removerPessoa" data-id="${p.id}">Remover do time</button></div></li>`)}</ul>${S.pessoas.length < 2 && html`<p class="vazio">Só você está no time.</p>`}${S.todas.some((p) => p.saiu) && html`<h3>Removidos</h3><ul class="linhas">${S.todas.filter((p) => p.saiu).map((p) => html`<li><div>${avatar(p.id)}<b class="cresce">${p.nome}</b><button class="botao" data-a="voltarPessoa" data-id="${p.id}">Trazer de volta</button></div></li>`)}</ul>`}<p class="erro" role="alert"></p></div>`);
+export const janelaAcessos = () => abrir(html`<div class="janela">${topo('Administrar time')}${S.codigo && html`<form class="falar" data-f="codigo"><label class="cresce">Código da equipe<input id="codigo-equipe" name="codigo" value="${S.codigo}" required minlength="8" maxlength="60" autocomplete="off"></label><button class="botao">Trocar</button></form><p class="nota">Mande o endereço do site e este código para quem vai entrar no time. Trocar não afeta quem já entrou.</p>`}<p class="nota">Para quem esqueceu a senha: gere um link e mande só para a pessoa. Vale por 24 horas, uma vez.</p>${S.pessoas.some((p) => p.vendas) && html`<p class="nota">Em Vendas, o <b>Comercial</b> cuida até Vendido, e a <b>Produção</b> cuida de Fazendo e Terminado. Todos veem tudo.</p>`}<ul class="linhas acessos">${S.pessoas.filter((p) => p.id !== S.eu).map((p) => html`<li><div>${avatar(p.id)}<span class="cresce"><b>${p.nome}</b><small>${p.funcao}</small></span>${p.vendas && html`<label class="parte-venda"><span>Em Vendas, mexe em</span><select id="pv${p.id}" data-c="parteVenda" data-id="${p.id}">${opcoes(Object.entries(PARTES), p.vendas)}</select></label>`}<button class="botao" data-a="linkSenha" data-id="${p.id}">Gerar link</button><button class="botao" data-a="passarAdmin" data-id="${p.id}">Tornar administrador</button><button class="botao perigo" data-a="removerPessoa" data-id="${p.id}">Remover do time</button></div></li>`)}</ul>${S.pessoas.length < 2 && html`<p class="vazio">Só você está no time.</p>`}${S.todas.some((p) => p.saiu) && html`<h3>Removidos</h3><ul class="linhas">${S.todas.filter((p) => p.saiu).map((p) => html`<li><div>${avatar(p.id)}<b class="cresce">${p.nome}</b><button class="botao" data-a="voltarPessoa" data-id="${p.id}">Trazer de volta</button></div></li>`)}</ul>`}<p class="erro" role="alert"></p></div>`);
 export const janelaLink = (p, link) => abrir(html`<div class="janela">${topo(`Link para ${p.nome}`)}<label>Mande só para essa pessoa<input id="link" readonly value="${link}"></label><footer><button class="botao forte" data-a="copiarLink">Copiar link</button></footer></div>`);
 
 export function confirmar(titulo, texto, botao, acao) {
