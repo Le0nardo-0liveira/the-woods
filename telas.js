@@ -2,8 +2,8 @@
 import {
   S, html, icone, avatar, prazo, nome, pessoa, projeto, etapasDe, cartoesDe, pronto, progresso, inicioDa, dataImpossivel,
   eventosDe, eventosEm, naLista, itensDe, falasDe, choques, hoje, somar, formatar, segunda, paraData, minutos, perto, faz,
-} from './base.js?v=e84be33152';
-import { arvore } from './arvores.js?v=e84be33152';
+} from './base.js?v=d905a68da0';
+import { arvore } from './arvores.js?v=d905a68da0';
 
 export const ETIQUETAS = { design: 'Design', front: 'Front', back: 'Back', conteudo: 'Conteúdo', erro: 'Erro' };
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
@@ -16,8 +16,9 @@ const campoNome = (c) => html`<label>Nome<input name="nome" value="${c?.nome}" r
   <label>O que você faz no time<input name="funcao" value="${c?.funcao}" maxlength="40" placeholder="Design, front, back…"></label>`;
 // Senha e código da equipe em duas cápsulas. O campo de verdade fica por cima, transparente: colar, apagar, gerenciador de senhas e leitor de tela funcionam como em qualquer campo.
 const VAGAS = 8, VAGAS_MAX = 12;
-export function capsulas(v, oculta) {
-  const letras = [...v], n = Math.max(VAGAS, letras.length + (letras.length % 2)), meio = n / 2;
+// Na senha sempre sobra uma vaga: assim ninguém pensa que ela acaba em 8.
+export function capsulas(v, oculta, senha) {
+  const letras = [...v], usadas = letras.length + (senha ? 1 : 0), n = Math.max(VAGAS, usadas + (usadas % 2)), meio = n / 2;
   // Com "oculta", a letra nunca vai para o desenho: só um ponto.
   const vaga = (i) => html`<i class="${i === letras.length ? 'vez' : ''}" style="--i:${i}">${i < letras.length ? html`<em class="${oculta ? 'oculta' : ''}">${oculta ? '' : letras[i]}</em>` : html`<u></u>`}</i>`;
   const grupo = (de) => html`<span class="${letras.length >= de + meio && 'cheia'}">${Array.from({ length: meio }, (_, k) => vaga(de + k))}</span>`;
@@ -26,7 +27,7 @@ export function capsulas(v, oculta) {
 export const codigoLongo = (v) => [...v].length > VAGAS_MAX;
 const campoCodigo = html`<div class="codigo solto"><input id="codigo-entrada" name="codigo" data-i="codigo" aria-label="Código da equipe" required maxlength="60" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><div class="capsulas" aria-hidden="true">${capsulas('')}</div></div>`;
 const campoSenha = (rotulo, nova) => html`<div class="campo"><div class="campo-topo"><label for="senha-entrada">${rotulo}</label><button type="button" class="link" data-a="verSenha" aria-pressed="false">Mostrar</button></div>
-  <div class="codigo"><input id="senha-entrada" name="senha" type="password" data-i="codigo" required minlength="${nova ? 8 : 1}" maxlength="72" autocomplete="${nova ? 'new-password' : 'current-password'}"><div class="capsulas" aria-hidden="true">${capsulas('')}</div></div>${nova && html`<small>8 letras ou mais</small>`}</div>`;
+  <div class="codigo"><input id="senha-entrada" name="senha" type="password" data-i="codigo" required minlength="${nova ? 8 : 1}" maxlength="72" autocomplete="${nova ? 'new-password' : 'current-password'}"><div class="capsulas" aria-hidden="true">${capsulas('')}</div></div><small>${nova ? '8 letras ou mais' : 'Pode ter mais de 8 letras'}</small></div>`;
 
 export function entrada({ demo, codigo }, modo, conta) {
   const criar = modo === 'criar';
@@ -59,7 +60,7 @@ export function moldura(rota, tela) {
   return html`<a class="pular" href="#conteudo" data-a="pular">Ir para o conteúdo</a>
   <aside class="lado">
     <a class="marca" href="#/hoje" aria-label="The Woods, ir para Hoje"><svg viewBox="0 0 32 28" aria-hidden="true"><path d="M12 3 4 25h16z"/><path d="M22 10l-7 15h14z"/></svg></a>
-    <nav aria-label="Principal"><div class="gotas" aria-hidden="true"><i></i></div>${itens.map(([id, t]) => html`<a href="#/${id}" data-aba="${id}" ${aba === id && html`data-ativa aria-current="${rota === id ? 'page' : 'true'}"`}>${icone(id)}<span>${t}</span>${id === 'pedidos' && n > 0 && html`<b class="conta" aria-label="${n} esperando você">${n}</b>`}</a>`)}</nav>
+    <nav aria-label="Principal"><div class="gotas" aria-hidden="true"><i></i></div>${itens.map(([id, t]) => html`<a href="#/${id}" data-aba="${id}" ${aba === id && html`data-ativa aria-current="${rota === id ? 'page' : 'true'}"`}>${icone(id)}<span>${t}</span>${id === 'pedidos' && n > 0 && html`<b class="conta" aria-label="${n} esperando você">${n}</b>`}</a>`)}${(S.eu === S.dono || (pessoa(S.eu).vendas ?? 'tudo') !== 'producao') && html`<a href="https://le0nardo-0liveira.github.io/meus-clientes/" target="_blank" rel="noopener" title="Meus Clientes abre em outra aba">${icone('fala')}<span>Meus Clientes</span></a>`}</nav>
     <div class="eu"><button class="so-icone" data-a="perfil" aria-label="Configurações" title="Configurações">${icone('config')}</button><button data-a="perfil" title="Seu perfil">${avatar(S.eu)}<b>${pessoa(S.eu).nome}</b></button></div>
   </aside>
   <main id="conteudo" data-tela="${rota}" tabindex="-1">

@@ -1,15 +1,15 @@
 // Liga tudo: rotas, cliques, formulários, arrastar cartões e tempo real.
-import { S, html, chamar, carregar, limparDados, nome, projeto, hoje, somar, horarioLivre, minutos, relogio, paraData, paraTexto } from './base.js?v=e84be33152';
-import { naNuvem, escutarNuvem } from './nuvem.js?v=e84be33152';
-import { medir, fluir } from './fluido.js?v=e84be33152';
-import { remendar } from './remendo.js?v=e84be33152';
-import { adiantar } from './adiantar.js?v=e84be33152';
-import { conferir } from './fecho.js?v=e84be33152';
-import { tocar } from './som.js?v=e84be33152';
-import { ligarAvisos, desligarAvisos, conferirAvisos } from './sino.js?v=e84be33152';
-import * as T from './telas.js?v=e84be33152';
-import * as D from './dialogos.js?v=e84be33152';
-import * as V from './vendas.js?v=e84be33152';
+import { S, html, chamar, carregar, limparDados, nome, projeto, hoje, somar, horarioLivre, minutos, relogio, paraData, paraTexto } from './base.js?v=d905a68da0';
+import { naNuvem, escutarNuvem } from './nuvem.js?v=d905a68da0';
+import { medir, fluir } from './fluido.js?v=d905a68da0';
+import { remendar } from './remendo.js?v=d905a68da0';
+import { adiantar } from './adiantar.js?v=d905a68da0';
+import { conferir } from './fecho.js?v=d905a68da0';
+import { tocar } from './som.js?v=d905a68da0';
+import { ligarAvisos, desligarAvisos, conferirAvisos } from './sino.js?v=d905a68da0';
+import * as T from './telas.js?v=d905a68da0';
+import * as D from './dialogos.js?v=d905a68da0';
+import * as V from './vendas.js?v=d905a68da0';
 
 const app = document.getElementById('app');
 const avisos = document.getElementById('avisos');
@@ -355,7 +355,7 @@ function verCodigo(c) {
   caixa.classList.toggle('longo', T.codigoLongo(c.value));
   // Só a vaga que mudou é trocada: assim só a letra nova anima.
   const cheias = () => caixa.querySelectorAll('.cheia').length, antes = cheias(), letras = Number(caixa.dataset.letras ?? 0);
-  remendar(caixa.querySelector('.capsulas'), T.capsulas(c.value, c.type === 'password'));
+  remendar(caixa.querySelector('.capsulas'), T.capsulas(c.value, c.type === 'password', c.id === 'senha-entrada'));
   caixa.dataset.letras = c.value.length;
   if (cheias() > antes) tocar('cheia'); else if (c.value.length !== letras) tocar(c.value.length > letras ? 'tecla' : 'apaga');
 }

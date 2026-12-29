@@ -1,6 +1,6 @@
 // Ferramentas comuns: HTML seguro, datas, dados e chamadas ao servidor.
 
-import { naNuvem, chamarNuvem } from './nuvem.js?v=e84be33152';
+import { naNuvem, chamarNuvem } from './nuvem.js?v=d905a68da0';
 
 // ---------- HTML seguro ----------
 // Tudo que entra em ${} é tratado como texto. Só outro html`` passa como marcação.
