@@ -1,9 +1,10 @@
 // As telas. Cada função lê os dados (S) e devolve o HTML.
+import { telaFicha } from './ficha.js?v=0ad80fefbb';
 import {
   S, html, icone, avatar, prazo, nome, pessoa, projeto, etapasDe, cartoesDe, pronto, progresso, inicioDa, dataImpossivel,
   eventosDe, eventosEm, naLista, itensDe, falasDe, choques, hoje, somar, formatar, segunda, paraData, minutos, perto, faz,
-} from './base.js?v=d905a68da0';
-import { arvore } from './arvores.js?v=d905a68da0';
+} from './base.js?v=0ad80fefbb';
+import { arvore } from './arvores.js?v=0ad80fefbb';
 
 export const ETIQUETAS = { design: 'Design', front: 'Front', back: 'Back', conteudo: 'Conteúdo', erro: 'Erro' };
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
@@ -140,10 +141,10 @@ export function telaProjeto(id, aba) {
   const p = projeto(id);
   if (!p) return html`<header class="titulo"><div class="frase"><h1>Projeto não encontrado</h1><p><a href="#/projetos">Ver todos os projetos</a></p></div></header>`;
   const g = progresso(id);
-  const abas = [['', 'Acompanhar'], ['quadro', 'Quadro'], ['atividade', 'Atividade']];
+  const abas = [['', 'Acompanhar'], ['quadro', 'Quadro'], ['cliente', 'Cliente'], ['atividade', 'Atividade']];
   return html`<header class="titulo projeto"><div class="frase">${arvore(p.especie, g.parte)}<div><h1>${p.nome}</h1><p>${p.cliente || 'Projeto interno'}. ${g.feitos} de ${g.total} itens prontos.${p.arquivado ? ' Arquivado.' : ''}</p></div></div>
     <nav class="abas" aria-label="Partes do projeto">${abas.map(([a, t]) => html`<a href="#/projeto/${id}${a && `/${a}`}" ${aba === a && html`aria-current="page"`}>${t}</a>`)}</nav><button class="botao" data-a="editarProjeto" data-id="${id}">Editar</button></header>
-    ${aba === 'quadro' ? quadro(id) : aba === 'atividade' ? atividade(id) : acompanhar(id)}`;
+    ${aba === 'quadro' ? quadro(id) : aba === 'atividade' ? atividade(id) : aba === 'cliente' ? telaFicha(id) : acompanhar(id)}`;
 }
 
 const NOME_STATUS = { fila: 'Na fila', fazendo: 'Fazendo', pronto: 'Pronto' };

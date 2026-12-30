@@ -1,7 +1,8 @@
 // Vendas: funil, contatos e metas. Telas e janelas.
-import { S, html, icone, avatar, nome, prazo, hoje, somar, dias, formatar, faz, pessoa } from './base.js?v=d905a68da0';
-import { arvore } from './arvores.js?v=d905a68da0';
-import { abrir, topo, base, opcoes, selPessoa } from './dialogos.js?v=d905a68da0';
+import { S, html, icone, avatar, nome, prazo, hoje, somar, dias, formatar, faz, pessoa } from './base.js?v=0ad80fefbb';
+import { arvore } from './arvores.js?v=0ad80fefbb';
+import { abrir, topo, base, opcoes, selPessoa } from './dialogos.js?v=0ad80fefbb';
+import { projetoDaVenda } from './ficha.js?v=0ad80fefbb';
 
 // O caminho da venda. O dinheiro só conta em "Terminado". "Não vendeu" fica fora do caminho.
 export const FASES = { novo: 'Entrei em contato', conversa: 'Conversando', vendido: 'Vendido', fazendo: 'Fazendo', ganho: 'Terminado', perdido: 'Não vendeu' };
@@ -107,9 +108,9 @@ function funil(v) {
 }
 function cartaoVenda(n) {
   const c = contatoDe(n), prox = seguinte(n), marco = ['vendido', 'ganho'].includes(prox), quem = c ? c.empresa || c.nome : '';
-  const mexe = podeMover(n, n.fase);
+  const mexe = podeMover(n, n.fase), inicia = andando(n) && !projetoDaVenda(n), passa = prox && podeMover(n, prox);
   return html`<div class="cartao venda" draggable="${String(mexe)}" data-negocio="${n.id}" data-id="${n.id}"><button data-a="abrirVenda" data-id="${n.id}"><b>${n.titulo}</b>${quem && quem !== n.titulo && html`<small>${quem}</small>`}<span class="rodape">${n.valor > 0 && html`<strong>${reais(n.valor)}</strong>`}${aberto(n) && n.proximo && html`<span><span class="so-leitor">Retornar: </span>${prazo(n.proximo)}</span>`}<span class="cresce"></span>${n.dono && avatar(n.dono, 'p')}</span></button>
-    ${prox && podeMover(n, prox) && html`<div class="passar"><button class="botao ${marco && 'forte'}" data-a="avancarVenda" data-id="${n.id}" aria-label="${n.titulo}: passar para ${FASES[prox]}">${FASES[prox]}${!marco && icone('depois')}</button>${prox === 'vendido' && html`<button class="link" data-a="naoVendeu" data-id="${n.id}" aria-label="${n.titulo}: não vendeu">Não vendeu</button>`}</div>`}</div>`;
+    ${(passa || inicia) && html`<div class="passar">${inicia && html`<button class="botao forte" data-a="iniciarProjeto" data-id="${n.id}" aria-label="${n.titulo}: iniciar projeto">Iniciar projeto</button>`}${passa && html`<button class="botao ${marco && !inicia && 'forte'}" data-a="avancarVenda" data-id="${n.id}" aria-label="${n.titulo}: passar para ${FASES[prox]}">${FASES[prox]}${!marco && icone('depois')}</button>`}${passa && prox === 'vendido' && html`<button class="link" data-a="naoVendeu" data-id="${n.id}" aria-label="${n.titulo}: não vendeu">Não vendeu</button>`}</div>`}</div>`;
 }
 // Depois de vender ou terminar: diz como ficou a meta de quem cuida da venda.
 export function andamento(p, tipo) {
@@ -220,6 +221,7 @@ export function verVenda(id) {
     const n = S.negocios.find((x) => x.id === id);
     if (!n) return null;
     const c = contatoDe(n), hist = S.registros.filter((r) => r.negocio === id).reverse(), w = c && zap(c.telefone);
+    const p = projetoDaVenda(n);
     const muda = podeMudar(n), fases = Object.entries(FASES).filter(([k]) => k === passo(n) || podeMover(n, k));
     const campo = (k) => html`id="vd-${k}" data-c="campoVenda" data-id="${id}" name="${k}" ${!muda && 'disabled'}`;
     return html`<div class="janela larga">${topo('Venda')}${!muda && html`<p class="nota">${recado()}</p>`}
@@ -228,7 +230,7 @@ export function verVenda(id) {
         <label>Cliente<select ${campo('contato')}><option value="">Nenhum</option>${opcoes(emOrdem().map((x) => [x.id, nomeContato(x)]), n.contato)}</select></label><label>Quem cuida<select ${campo('dono')}>${selPessoa(n.dono)}</select></label>
         ${aberto(n) ? html`<label>Retornar em<input type="date" ${campo('proximo')} value="${n.proximo}"></label>` : fechada(n) && html`<label>${n.fase === 'ganho' ? 'Terminada em' : 'Fechada em'}<input type="date" ${campo('fechado')} value="${n.fechado}" required></label>`}
         ${n.fase === 'perdido' && html`<label>Por que perdeu<input ${campo('motivo')} value="${n.motivo}" maxlength="300" autocomplete="off"></label>`}</div>
-      ${c && html`<div class="par"><button class="botao" data-a="abrirContato" data-id="${c.id}">Ver contato</button>${w && html`<a class="botao" href="${w}" target="_blank" rel="noopener noreferrer">WhatsApp</a>`}${n.vendido_em && html`<button class="botao" data-a="vendaVirarProjeto" data-id="${id}">Criar projeto</button>`}</div>`}
+      ${(c || n.vendido_em) && html`<div class="par">${p ? html`<a class="botao" href="#/projeto/${p.id}" data-a="irFechando">Abrir projeto</a>` : n.vendido_em && html`<button class="botao forte" data-a="iniciarProjeto" data-id="${id}">Iniciar projeto</button>`}${c && html`<button class="botao" data-a="abrirContato" data-id="${c.id}">Ver contato</button>`}${w && html`<a class="botao" href="${w}" target="_blank" rel="noopener noreferrer">WhatsApp</a>`}</div>`}
       <h3>Histórico</h3>
       <form class="falar anotar" data-f="registro" data-negocio="${id}"><label class="so-leitor" for="tipo-registro">Tipo</label><select id="tipo-registro" name="tipo">${opcoes(Object.entries(TIPOS), 'nota')}</select><label class="so-leitor" for="novo-registro">Anotação</label><input id="novo-registro" name="texto" maxlength="2000" placeholder="O que foi combinado" autocomplete="off"><button class="botao">Anotar</button></form>
       <ul class="falas">${hist.map((r) => html`<li data-id="${r.id}">${avatar(r.pessoa)}<div><b>${nome(r.pessoa)}</b> <small>${r.tipo !== 'sistema' && `${TIPOS[r.tipo]}, `}${faz(r.quando)}</small><p>${textoRegistro(r)}</p></div></li>`)}</ul>

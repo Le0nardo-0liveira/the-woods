@@ -330,7 +330,7 @@ legend { padding: 0; margin-bottom: 8px; font-size: 15px; font-weight: 600; }
 .lista.ganho { background: light-dark(#dcecdc, #1f3527); }
 .venda > button:first-child { display: grid; gap: 2px; width: 100%; } .venda .rodape { flex-wrap: wrap; min-height: 26px; margin-top: 2px; gap: 2px 8px; } .venda strong { flex: none; white-space: nowrap; font-size: 16px; color: var(--tinta); } .venda .rodape > span { overflow-wrap: normal; min-width: min-content; }
 /* O próximo passo é o maior alvo do cartão. */
-.passar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 10px; width: 100%; } .passar .botao { flex: 1 0 auto; padding-inline: 10px; } .passar .botao .ico { width: 18px; height: 18px; } .passar .link { min-height: 36px; padding: 0 4px; font-size: 14px; font-weight: 500; color: var(--suave); text-decoration: none; white-space: nowrap; }
+.passar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 10px; } .passar:has(.botao + .botao) { row-gap: 8px; } .passar { width: 100%; } .passar .botao { flex: 1 0 auto; padding-inline: 10px; } .passar .botao .ico { width: 18px; height: 18px; } .passar .link { min-height: 36px; padding: 0 4px; font-size: 14px; font-weight: 500; color: var(--suave); text-decoration: none; white-space: nowrap; }
 .lista .rapida { display: flex; gap: 8px; margin-bottom: 8px; } .lista .rapida input { margin: 0; background: var(--folha); } .rapida .botao { flex: none; width: 46px; padding: 0; }
 .passinhos { grid-column: 1 / -1; display: flex; gap: 5px; } .passinhos i { flex: 1; height: 10px; border-radius: 9px; background: var(--relevo); transition: background-color .3s; } .passinhos .cheio { background: var(--acento); }
 @media (min-width: 861px) { .rapida .botao { display: none; } .lista .rapida input { padding-inline: 12px; font-size: 15px; } }
@@ -392,14 +392,20 @@ form[data-f=meta]:not(:has([value=valor]:checked)) .dinheiro i { display: none; 
 
 @media (max-width: 1080px) and (min-width: 861px) { .painel > * { grid-column: 1 / -1 !important; } }
 @media (max-width: 1080px) { .colunas { grid-template-columns: minmax(0, 1fr); gap: 36px; } }
+/* informações do cliente */
+.ficha fieldset { display: grid; gap: 16px; min-width: 0; } .ficha fieldset[hidden], .ficha [hidden] { display: none; } .ficha textarea { min-height: 74px; } .ficha fieldset + fieldset { margin-top: 8px; } .ficha legend:not(.so-leitor) { font-size: 18px; font-weight: 700; }
+.passos-ficha { display: grid; gap: 8px; } .passos-ficha p { font-size: 15px; font-weight: 600; color: var(--suave); } .passos-ficha div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .passos-ficha i { height: 6px; border-radius: 9px; background: var(--relevo); } .passos-ficha .cheio { background: var(--acento); }
+.fichas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items: start; gap: 12px; } .falta { margin-bottom: 12px; } .falta ul { padding: 0; list-style: none; }
+.fichas dl { display: grid; gap: 14px; margin: 0; } .fichas dt { font-size: 15px; color: var(--suave); } .fichas dd { margin: 2px 0 0; white-space: pre-line; overflow-wrap: anywhere; } .fichas a { color: var(--acento); }
+
 @media (max-width: 860px) {
   #app:has(.lado) { grid-template-columns: minmax(0, 1fr); }
   .lado { position: fixed; inset: auto 12px calc(12px + env(safe-area-inset-bottom)); z-index: 4; height: auto; max-width: 420px; margin: auto; padding: 6px; border: 0; border-radius: 99px; background: #1d1d1fee; box-shadow: 0 0 0 1px #ffffff1f, 0 10px 34px #00000059; overflow: clip; } .marca, .eu { display: none; } .eu-topo { display: grid; }
   /* No celular, o que pede ação vem logo depois da meta. */
   .painel { grid-template-columns: minmax(0, 1fr); } .painel > * { grid-column: 1 / -1 !important; order: 3; } .painel > .meta { order: 0; } .painel > .pedir, .painel > .p-minhas { order: 1; } .painel > .p-tarefas, .painel > .p-agenda { order: 2; }
-  .lado nav { display: flex; gap: 4px; width: 100%; padding: 0; background: none; }
+  .lado nav { display: flex; gap: 2px; width: 100%; padding: 0; background: none; }
   .lado nav a, .lado nav a:not([data-ativa]):hover { background: none; }
-  .lado nav a:not(.marca) { display: flex; align-items: center; flex: 0 0 48px; min-height: 52px; justify-content: center; gap: 7px; padding: 0; border-radius: 99px; color: #a1a1a8; font-size: 16px; font-weight: 700; }
+  .lado nav a:not(.marca) { display: flex; align-items: center; flex: 0 0 44px; min-height: 52px; justify-content: center; gap: 7px; padding: 0; border-radius: 99px; color: #a1a1a8; font-size: 16px; font-weight: 700; }
   .lado nav a > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .lado nav a[data-ativa]:not(.marca) { flex: 1 1 0; color: #14200c; } .lado nav a[data-ativa] > span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: nowrap; }
   .gotas i { border-radius: 99px; background: linear-gradient(#c3f58a, #8fdc4b); }
@@ -416,6 +422,7 @@ form[data-f=meta]:not(:has([value=valor]:checked)) .dinheiro i { display: none; 
   .quadro { margin-inline: -16px !important; padding-inline: 16px; scroll-snap-type: x mandatory; scroll-padding: 16px; scrollbar-width: none; } .quadro > * { scroll-snap-align: start; } .quadro::-webkit-scrollbar { display: none; }
 }
 @media (max-width: 560px) {
+  .projeto .abas a { flex: 1 1 auto; padding: 0 6px; font-size: clamp(14px, 4vw, 16px); white-space: nowrap; } .ficha .dois { grid-template-columns: 1fr; }
   .titulo:has(.abas) .frase { flex: 1 1 0; } .abas { order: 2; flex: 1 1 100%; } .abas a { flex: 1; padding: 0 8px; } .titulo p { font-size: 15px; } .cartela { padding: 16px; } .fatos { grid-template-columns: 1fr 1fr; justify-content: stretch; } .painel { gap: 10px; } .p-numeros { grid-template-columns: 1fr 1fr; } .com-arvore { grid-template-columns: minmax(0, 1fr) 92px; column-gap: 14px; } .com-arvore > :is(.barra, footer) { grid-column: 1 / -1; } .com-arvore .meta-topo { display: block; } .com-arvore .meta-lado { display: flex; align-items: baseline; gap: 6px; text-align: left; } .clareira { grid-row: 1; margin: -18px -18px 0 0; padding: 12px 8px; border-radius: 0 0 0 20px; } .clareira .arvore { width: 74px; } .meses small { font-size: 12px; } .meses small span { display: none; }
   .janela > footer { gap: 6px; justify-content: flex-end; } .janela > footer > .cresce { display: none; } .janela > footer .botao { padding-inline: 13px; } .janela > footer > .perigo:first-child:not(:last-child) { margin-right: auto; } .tipos-meta { grid-template-columns: 1fr; } .tipos-meta label { padding: 9px 12px; }
   /* No celular, os passos descem a tela: nada para arrastar de lado. */
@@ -425,5 +432,5 @@ form[data-f=meta]:not(:has([value=valor]:checked)) .dinheiro i { display: none; 
   .pasta { grid-template-columns: 76px 1fr; padding: 16px; } .tres { grid-template-columns: 1fr 1fr; } .tres label:first-child { grid-column: 1/-1; }
   .dia { min-height: 72px; padding: 2px; } .chip { padding: 1px 3px; } .chip time { display: none; } kbd { display: none; } .lista { width: 84vw; } .agenda .gente { display: none; }
 }
-@media (max-width: 350px) { .lado nav { gap: 2px; } .lado nav a:not(.marca) { flex-basis: 40px; } .lado nav a[data-ativa]:not(.marca) { gap: 5px; font-size: 14px; } .janela { padding-inline: 18px; } .pasta { gap: 12px; } }
+@media (max-width: 350px) { .lado nav { gap: 2px; } .lado nav a:not(.marca) { flex-basis: 38px; } .lado nav a[data-ativa]:not(.marca) { font-size: 13px; gap: 4px; } .lado nav a[data-ativa] > svg { display: none; } .janela { padding-inline: 18px; } .pasta { gap: 12px; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }

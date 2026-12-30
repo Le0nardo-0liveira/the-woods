@@ -1,15 +1,16 @@
 // Liga tudo: rotas, cliques, formulários, arrastar cartões e tempo real.
-import { S, html, chamar, carregar, limparDados, nome, projeto, hoje, somar, horarioLivre, minutos, relogio, paraData, paraTexto } from './base.js?v=d905a68da0';
-import { naNuvem, escutarNuvem } from './nuvem.js?v=d905a68da0';
-import { medir, fluir } from './fluido.js?v=d905a68da0';
-import { remendar } from './remendo.js?v=d905a68da0';
-import { adiantar } from './adiantar.js?v=d905a68da0';
-import { conferir } from './fecho.js?v=d905a68da0';
-import { tocar } from './som.js?v=d905a68da0';
-import { ligarAvisos, desligarAvisos, conferirAvisos } from './sino.js?v=d905a68da0';
-import * as T from './telas.js?v=d905a68da0';
-import * as D from './dialogos.js?v=d905a68da0';
-import * as V from './vendas.js?v=d905a68da0';
+import { S, html, chamar, carregar, limparDados, nome, projeto, hoje, somar, horarioLivre, minutos, relogio, paraData, paraTexto } from './base.js?v=0ad80fefbb';
+import { naNuvem, escutarNuvem } from './nuvem.js?v=0ad80fefbb';
+import { medir, fluir } from './fluido.js?v=0ad80fefbb';
+import { remendar } from './remendo.js?v=0ad80fefbb';
+import { adiantar } from './adiantar.js?v=0ad80fefbb';
+import { conferir } from './fecho.js?v=0ad80fefbb';
+import { tocar } from './som.js?v=0ad80fefbb';
+import { ligarAvisos, desligarAvisos, conferirAvisos } from './sino.js?v=0ad80fefbb';
+import * as T from './telas.js?v=0ad80fefbb';
+import * as D from './dialogos.js?v=0ad80fefbb';
+import * as V from './vendas.js?v=0ad80fefbb';
+import * as F from './ficha.js?v=0ad80fefbb';
 
 const app = document.getElementById('app');
 const avisos = document.getElementById('avisos');
@@ -149,6 +150,9 @@ async function passarVenda(n, para) {
   // O cartão já mudou de lugar, e um aviso cobriria o próximo botão. Só os marcos avisam.
   if (['conversa', 'fazendo'].includes(para)) return;
   avisar(para === 'vendido' ? `Vendido!${V.andamento(dono, 'vendas')}` : para === 'ganho' ? `Terminado! ${n.valor ? `${V.reais(achar('negocios', id).valor)} nas vendas concluídas.` : 'Conta nas vendas concluídas.'}${V.andamento(dono, 'valor')}` : `${titulo}: ${V.FASES[para]}.`, false, { texto: 'Desfazer', acao: () => fazer('negocio.mover', { id, fase: de }).catch(mostrarErro) }).classList.add('de-venda');
+  // Vendeu: já pergunta o que a Produção precisa saber.
+  const v = S.negocios.find((x) => x.id === id);
+  if (para === 'vendido' && v && !F.projetoDaVenda(v)) F.janelaIniciar(v);
 }
 async function fazer(acao, dados) {
   const desfazer = adiantar(acao, dados);
@@ -298,7 +302,9 @@ const acoes = {
   pularValor: (el) => { D.fechar(); return passarVenda(achar('negocios', num(el)), el.dataset.para); },
   naoVendeu: (el) => passarVenda(achar('negocios', num(el)), 'perdido'),
   excluirVenda: (el) => { const n = achar('negocios', num(el)); D.confirmar('Excluir venda?', `“${n.titulo}” será apagada com o histórico${n.fase === 'ganho' ? ' e sai das vendas concluídas' : ''}. Não dá para desfazer.`, 'Excluir', () => fazer('negocio.excluir', { id: n.id })); },
-  vendaVirarProjeto: (el) => { const n = achar('negocios', num(el)), c = S.contatos.find((x) => x.id === n.contato); D.janelaProjeto(undefined, { nome: n.titulo.slice(0, 80), cliente: c ? c.empresa || c.nome : '' }); },
+  iniciarProjeto: (el) => F.janelaIniciar(achar('negocios', num(el))),
+  editarFicha: (el) => F.janelaFicha(projeto(num(el))),
+  fichaVoltar: (el) => F.voltar(el.closest('form')),
   filtrarVendas: (el) => { vendas.quem = el.dataset.v; desenhar(); },
   novoContato: () => V.janelaContato(),
   abrirContato: (el) => V.janelaContato(achar('contatos', num(el))),
@@ -389,6 +395,16 @@ const formularios = {
     const r = await salvar('projeto.criar', d);
     location.hash = `#/projeto/${r.id}`;
   },
+  ficha: async (d, f) => {
+    if (F.avancar(f)) return;
+    const ficha = F.lerFicha(d);
+    const r = await fazer(f.dataset.id ? 'projeto.ficha' : 'projeto.iniciar', f.dataset.id ? { id: num(f), ficha } : { negocio: num(f, 'negocio'), nome: d.nome, cliente: d.cliente, especie: F.especieNova(), ficha });
+    F.esquecer(f);
+    D.fechar();
+    if (f.dataset.id) return avisar('Informações salvas.');
+    location.hash = `#/projeto/${r.id}/cliente`;
+    avisar('Projeto criado com as informações do cliente.');
+  },
   etapa: (d, f) => salvar(f.dataset.id ? 'etapa.editar' : 'etapa.criar', { ...d, id: num(f), projeto: num(f, 'projeto') }),
   lista: (d, f) => salvar('lista.editar', { ...d, id: num(f) }),
   // Fecha na hora. Se não der certo, a janela volta com tudo o que foi escrito.
@@ -455,6 +471,7 @@ document.addEventListener('change', async (e) => {
   if (m) try { await m(e.target); } catch (erro) { mostrarErro(erro, e.target); desenhar(); }
 });
 document.addEventListener('input', (e) => {
+  if (e.target.form?.dataset.f === 'ficha') F.guardar(e.target.form);
   if (e.target.dataset.i === 'codigo') verCodigo(e.target);
   if (e.target.dataset.i === 'buscar') D.buscar(e.target.value);
   if (e.target.dataset.i === 'contatos') { vendas.busca = e.target.value; desenhar(); }
